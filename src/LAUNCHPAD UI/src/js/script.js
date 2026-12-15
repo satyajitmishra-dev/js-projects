@@ -1,3149 +1,2331 @@
-/* =========================================================================
- * LaunchPad UI — Developer OS Dashboard
- * Complete vanilla JavaScript application
- * No frameworks. Pure ES6+. Production-ready.
- * ========================================================================= */
+(() => {
+  'use strict';
 
-'use strict';
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const esc = (s) =>
+    String(s).replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;',
+    }[c]));
 
-/* =========================================================================
- * UTILITY HELPERS
- * ========================================================================= */
+  const KEY = 'launchpad.v2';
+  const DEFAULT_OWM_KEY = 'e72f6305bc07764fbc3ea412f4dc598f';
 
-/**
- * Generate a unique ID with crypto.randomUUID fallback
- * @returns {string} Unique identifier
- */
-const generateId = () => {
-  try {
-    return crypto.randomUUID();
-  } catch {
-    return Math.random().toString(36).substr(2, 9) + Date.now().toString(36);
-  }
-};
-
-/**
- * Deep merge two objects — source values override target
- * @param {Object} target - Base object
- * @param {Object} source - Override object
- * @returns {Object} Merged result
- */
-const deepMerge = (target, source) => {
-  const output = { ...target };
-  for (const key of Object.keys(source)) {
-    if (
-      source[key] &&
-      typeof source[key] === 'object' &&
-      !Array.isArray(source[key]) &&
-      target[key] &&
-      typeof target[key] === 'object' &&
-      !Array.isArray(target[key])
-    ) {
-      output[key] = deepMerge(target[key], source[key]);
-    } else {
-      output[key] = source[key];
-    }
-  }
-  return output;
-};
-
-/**
- * Deep clone an object using structured clone with JSON fallback
- * @param {Object} obj - Object to clone
- * @returns {Object} Cloned object
- */
-const deepClone = (obj) => {
-  try {
-    return structuredClone(obj);
-  } catch {
-    return JSON.parse(JSON.stringify(obj));
-  }
-};
-
-/**
- * Create a debounced version of a function
- * @param {Function} fn - Function to debounce
- * @param {number} delay - Delay in milliseconds
- * @returns {Function} Debounced function
- */
-const debounce = (fn, delay) => {
-  let timer = null;
-  return (...args) => {
-    clearTimeout(timer);
-    timer = setTimeout(() => fn(...args), delay);
+  const dkey = (offset = 0) => {
+    const d = new Date();
+    d.setDate(d.getDate() - offset);
+    return d.toLocaleDateString('en-CA');
   };
-};
+  const today = () => dkey(0);
 
-/**
- * Safely set text content of an element by ID
- * @param {string} id - Element ID
- * @param {string} text - Text to set
- */
-const setText = (id, text) => {
-  const el = document.getElementById(id);
-  if (el) el.textContent = text;
-};
+  const WIDGETS = [
+    ['tasks', 'Tasks'],
+    ['weather', 'Weather'],
+    ['pomodoro', 'Focus Timer'],
+    ['calendar', 'Calendar'],
+    ['habits', 'Habits'],
+    ['goals', 'Daily Goals'],
+    ['notes', 'Notes'],
+    ['dev', 'Developer Stats'],
+    ['quote', 'Daily Quote'],
+    ['time', 'Header Clock'],
+  ];
 
-/**
- * Capitalize every word in a string
- * @param {string} str - Input string
- * @returns {string} Capitalized string
- */
-const capitalize = (str) =>
-  str
-    .split(' ')
-    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-    .join(' ');
+  const THEMES = [
+    ['horizon', 'Horizon', 'Follows the sun', '#ffd9a0', 'linear-gradient(160deg,#1d3f78,#e0703c)'],
+    ['aurora', 'Aurora', 'Northern green', '#62f0b4', 'linear-gradient(135deg,#07110e,#0b4a36)'],
+    ['cyber', 'Cyberpunk', 'Hot pink grid', '#ff3d8b', 'linear-gradient(135deg,#0b0610,#4a1366)'],
+    ['glass', 'Minimal Glass', 'Frosted daylight', '#2a45ff', 'linear-gradient(135deg,#e8ebef,#b9c8ff)'],
+    ['neon', 'Neon Dark', 'Black + lime', '#c6ff3d', 'linear-gradient(135deg,#040404,#182400)'],
+  ];
 
-/**
- * Convert hex color to rgba string
- * @param {string} hex - Hex color (#RRGGBB)
- * @param {number} alpha - Opacity (0–1)
- * @returns {string} rgba() color string
- */
-const hexToRgba = (hex, alpha = 1) => {
-  const sanitized = hex.replace('#', '');
-  const r = parseInt(sanitized.substring(0, 2), 16);
-  const g = parseInt(sanitized.substring(2, 4), 16);
-  const b = parseInt(sanitized.substring(4, 6), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-};
+  const ENG = {
+    g: ['Google', 'https://www.google.com/search?q='],
+    d: ['DuckDuckGo', 'https://duckduckgo.com/?q='],
+    y: ['YouTube', 'https://www.youtube.com/results?search_query='],
+    h: ['GitHub', 'https://github.com/search?q='],
+  };
 
-/**
- * Lighten a hex color by mixing with white
- * @param {string} hex - Hex color
- * @param {number} amount - Lighten amount (0–1)
- * @returns {string} Lightened hex color
- */
-const lightenColor = (hex, amount = 0.2) => {
-  const sanitized = hex.replace('#', '');
-  let r = parseInt(sanitized.substring(0, 2), 16);
-  let g = parseInt(sanitized.substring(2, 4), 16);
-  let b = parseInt(sanitized.substring(4, 6), 16);
+  const QUOTES = [
+    ['Simplicity is prerequisite for reliability.', 'Edsger W. Dijkstra'],
+    ['Make it work, make it right, make it fast.', 'Kent Beck'],
+    ['The best way to predict the future is to invent it.', 'Alan Kay'],
+    ['Programs must be written for people to read, and only incidentally for machines to execute.', 'Harold Abelson'],
+    ['We are what we repeatedly do. Excellence, then, is not an act but a habit.', 'Will Durant'],
+    ['Premature optimization is the root of all evil.', 'Donald Knuth'],
+    ['First, solve the problem. Then, write the code.', 'John Johnson'],
+    ['Slow is smooth, smooth is fast.', 'Proverb'],
+    ['Well begun is half done.', 'Proverb'],
+    ['Any fool can write code that a computer can understand. Good programmers write code that humans can understand.', 'Martin Fowler'],
+  ];
 
-  r = Math.min(255, Math.round(r + (255 - r) * amount));
-  g = Math.min(255, Math.round(g + (255 - g) * amount));
-  b = Math.min(255, Math.round(b + (255 - b) * amount));
-
-  return `#${r.toString(16).padStart(2, '0')}${g.toString(16).padStart(2, '0')}${b.toString(16).padStart(2, '0')}`;
-};
-
-/**
- * Check if a sessionStorage cache entry is still valid
- * @param {string} key - Cache key
- * @param {number} ttlMs - Time-to-live in milliseconds
- * @returns {Object|null} Cached data or null if expired/missing
- */
-const getCache = (key, ttlMs) => {
-  try {
-    const raw = sessionStorage.getItem(key);
-    if (!raw) return null;
-    const { data, timestamp } = JSON.parse(raw);
-    if (Date.now() - timestamp > ttlMs) {
-      sessionStorage.removeItem(key);
-      return null;
-    }
-    return data;
-  } catch {
-    return null;
-  }
-};
-
-/**
- * Set a sessionStorage cache entry
- * @param {string} key - Cache key
- * @param {*} data - Data to cache
- */
-const setCache = (key, data) => {
-  try {
-    sessionStorage.setItem(key, JSON.stringify({ data, timestamp: Date.now() }));
-  } catch (e) {
-    console.warn('Cache write failed:', e.message);
-  }
-};
-
-/**
- * Safe local storage wrapper that prevents SecurityError on file:///
- */
-const SafeStorage = {
-  getItem: (key) => {
-    try {
-      return localStorage.getItem(key);
-    } catch {
-      return null;
-    }
-  },
-  setItem: (key, value) => {
-    try {
-      localStorage.setItem(key, value);
-    } catch (e) {
-      console.warn(`SafeStorage: setItem failed for ${key}`, e.message);
-    }
-  },
-  removeItem: (key) => {
-    try {
-      localStorage.removeItem(key);
-    } catch {
-      // ignore
-    }
-  },
-  keys: () => {
-    try {
-      const k = [];
-      for (let i = 0; i < localStorage.length; i++) {
-        k.push(localStorage.key(i));
-      }
-      return k;
-    } catch {
-      return [];
-    }
-  }
-};
-
-/**
- * Safe fetch wrapper with timeout and JSON parsing
- * @param {string} url - API endpoint
- * @param {Object} options - Fetch options
- * @param {number} timeout - Timeout in milliseconds
- */
-const safeFetch = async (url, options = {}, timeout = 8000) => {
-  const controller = new AbortController();
-  const id = setTimeout(() => controller.abort(), timeout);
-  try {
-    const response = await fetch(url, { ...options, signal: controller.signal });
-    clearTimeout(id);
-    if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
-    return await response.json();
-  } catch (error) {
-    clearTimeout(id);
-    console.warn(`safeFetch failed for ${url}:`, error.message);
-    throw error;
-  }
-};
-
-
-/* =========================================================================
- * 1. USER CONFIG MODULE
- * Manages all user configuration via localStorage
- * ========================================================================= */
-
-const UserConfig = (() => {
-  const STORAGE_KEY = 'launchpad_config';
-
-  const DEFAULT_CONFIG = {
-    user: {
-      name: 'Developer',
-      githubUsername: 'octocat',
-      leetcodeUsername: '',
-      location: '',
-    },
-    theme: {
-      mode: 'dark',
-      accent: '#6366f1',
-    },
-    widgets: {
-      clock: { visible: true, order: 0 },
-      weather: { visible: true, order: 1 },
-      tasks: { visible: true, order: 2 },
-      quote: { visible: true, order: 3 },
-      quickApps: { visible: true, order: 4 },
-      news: { visible: false, order: 5 },
-      pomodoro: { visible: false, order: 6 },
-      github: { visible: false, order: 7 },
-      goals: { visible: true, order: 8 },
-      notes: { visible: true, order: 9 },
-      calendar: { visible: true, order: 10 },
-      focusMode: { visible: false, order: 11 },
-    },
-    quickApps: [
-      { name: 'YouTube', url: 'https://youtube.com', icon: 'fa-youtube', brand: true },
-      { name: 'GitHub', url: 'https://github.com', icon: 'fa-github', brand: true },
-      { name: 'LinkedIn', url: 'https://linkedin.com', icon: 'fa-linkedin-in', brand: true },
-      { name: 'Twitter', url: 'https://x.com', icon: 'fa-twitter', brand: true },
-      { name: 'Stack Overflow', url: 'https://stackoverflow.com', icon: 'fa-stack-overflow', brand: true },
-      { name: 'CodePen', url: 'https://codepen.io', icon: 'fa-codepen', brand: true },
+  const DEF = {
+    setup: false,
+    name: '',
+    gh: '',
+    lc: '',
+    theme: 'horizon',
+    v: 4,
+    habits: [],
+    h24: false,
+    f: false,
+    eng: 'g',
+    owmKey: DEFAULT_OWM_KEY,
+    city: { n: 'Kolkata', lat: 22.5726, lon: 88.3639, country: 'IN' },
+    recentCities: [],
+    widgets: WIDGETS.map(([id]) => ({ id, on: id !== 'quote' && id !== 'dev' })),
+    tasks: [],
+    filter: 'all',
+    notes: '',
+    goals: { d: today(), items: [] },
+    qi: null,
+    qd: '',
+    apps: [
+      ['YouTube', 'https://youtube.com'],
+      ['GitHub', 'https://github.com'],
+      ['LinkedIn', 'https://linkedin.com'],
+      ['X', 'https://x.com'],
+      ['Stack Overflow', 'https://stackoverflow.com'],
+      ['CodePen', 'https://codepen.io'],
     ],
-    pomodoro: {
-      focus: 25,
-      break: 5,
-    },
-    goals: {
-      target: 3,
-    },
-    onboardingComplete: false,
-    layoutOrder: [],
+    pomo: { mode: 'focus', end: 0, left: 1500, done: 0, min: 0, d: today(), len: 25, intent: '' },
+    hist: {},
+    recent: [],
   };
 
-  /** Current in-memory config reference */
-  let _config = null;
-
-  return {
-    /**
-     * Load config from localStorage, deep-merging with defaults
-     * so new fields added in updates are always present.
-     * @returns {Object} The loaded (or default) config
-     */
-    load() {
-      try {
-        const raw = SafeStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const saved = JSON.parse(raw);
-          _config = deepMerge(deepClone(DEFAULT_CONFIG), saved);
-        } else {
-          _config = deepClone(DEFAULT_CONFIG);
-        }
-      } catch {
-        _config = deepClone(DEFAULT_CONFIG);
-      }
-      return _config;
-    },
-
-    /**
-     * Persist the given config object to localStorage
-     * @param {Object} config - Config to save
-     */
-    save(config) {
-      _config = config;
-      try {
-        SafeStorage.setItem(STORAGE_KEY, JSON.stringify(config));
-      } catch (e) {
-        console.error('Failed to save config:', e.message);
-      }
-    },
-
-    /**
-     * Dot-notation getter  e.g. get('user.name')
-     * @param {string} path - Dot-delimited path
-     * @returns {*} Value at path, or undefined
-     */
-    get(path) {
-      if (!_config) this.load();
-      return path.split('.').reduce((obj, key) => (obj ? obj[key] : undefined), _config);
-    },
-
-    /**
-     * Dot-notation setter with auto-save
-     * @param {string} path - Dot-delimited path
-     * @param {*} value - Value to set
-     */
-    set(path, value) {
-      if (!_config) this.load();
-      const keys = path.split('.');
-      let obj = _config;
-      for (let i = 0; i < keys.length - 1; i++) {
-        if (!obj[keys[i]] || typeof obj[keys[i]] !== 'object') {
-          obj[keys[i]] = {};
-        }
-        obj = obj[keys[i]];
-      }
-      obj[keys[keys.length - 1]] = value;
-      this.save(_config);
-    },
-
-    /**
-     * Clear all launchpad_* keys from localStorage and reload
-     */
-    reset() {
-      const keysToRemove = [];
-      const keys = SafeStorage.keys();
-      for (let i = 0; i < keys.length; i++) {
-        const key = keys[i];
-        if (key && key.startsWith('launchpad_')) {
-          keysToRemove.push(key);
-        }
-      }
-      keysToRemove.forEach((k) => SafeStorage.removeItem(k));
-      location.reload();
-    },
-
-    /**
-     * Export all app data (config + tasks + goals + notes) as a downloadable JSON
-     */
-    exportData() {
-      const bundle = {
-        config: _config,
-        tasks: JSON.parse(SafeStorage.getItem('launchpad_tasks') || '[]'),
-        goals: JSON.parse(SafeStorage.getItem('launchpad_goals') || '[]'),
-        notes: SafeStorage.getItem('launchpad_notes') || '',
-        exportedAt: new Date().toISOString(),
-      };
-
-      const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      const dateStr = new Date().toISOString().slice(0, 10);
-      a.href = url;
-      a.download = `launchpad-backup-${dateStr}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
-    },
-
-    /**
-     * Import data from a JSON string, validate, merge, and reload
-     * @param {string} jsonString - Raw JSON data
-     */
-    importData(jsonString) {
-      try {
-        const bundle = JSON.parse(jsonString);
-
-        // Validate basic structure
-        if (!bundle.config || typeof bundle.config !== 'object') {
-          throw new Error('Invalid backup: missing config object');
-        }
-
-        // Merge config
-        const merged = deepMerge(deepClone(DEFAULT_CONFIG), bundle.config);
-        SafeStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
-
-        // Restore auxiliary data
-        if (Array.isArray(bundle.tasks)) {
-          SafeStorage.setItem('launchpad_tasks', JSON.stringify(bundle.tasks));
-        }
-        if (Array.isArray(bundle.goals)) {
-          SafeStorage.setItem('launchpad_goals', JSON.stringify(bundle.goals));
-        }
-        if (typeof bundle.notes === 'string') {
-          SafeStorage.setItem('launchpad_notes', bundle.notes);
-        }
-
-        location.reload();
-      } catch (e) {
-        console.error('Import failed:', e.message);
-        alert('Import failed: ' + e.message);
-      }
-    },
-
-    /**
-     * Return a deep clone of the default config
-     * @returns {Object} Fresh default config
-     */
-    getDefault() {
-      return deepClone(DEFAULT_CONFIG);
-    },
-
-    /**
-     * Return the current in-memory config (read-only reference)
-     * @returns {Object} Current config
-     */
-    current() {
-      if (!_config) this.load();
-      return _config;
-    },
-  };
-})();
-
-
-/* =========================================================================
- * 2. ONBOARDING MODULE
- * First-time setup wizard with multi-step form
- * ========================================================================= */
-
-const Onboarding = (() => {
-  let currentStep = 1;
-  const TOTAL_STEPS = 5;
-
-  // DOM cache
-  const els = {};
-
-  /**
-   * Cache all onboarding DOM elements
-   */
-  const cacheDOM = () => {
-    els.wizard = document.getElementById('onboarding-wizard');
-    els.steps = els.wizard ? els.wizard.querySelectorAll('.onboarding-step') : [];
-    els.progressFill = document.getElementById('onboard-progress-fill');
-    els.stepText = document.getElementById('onboard-step-text');
-    els.skipBtn = document.getElementById('onboard-skip');
-    els.finishBtn = document.getElementById('onboard-finish');
-    els.nameInput = document.getElementById('onboard-name');
-    els.githubInput = document.getElementById('onboard-github');
-    els.leetcodeInput = document.getElementById('onboard-leetcode');
-    els.themeOptions = els.wizard ? els.wizard.querySelectorAll('.theme-option') : [];
-    els.widgetToggles = els.wizard ? els.wizard.querySelectorAll('.onboard-widget-toggle') : [];
-    els.widgetsList = document.getElementById('onboard-widgets-list');
-    els.focusSlider = document.getElementById('pref-focus');
-    els.breakSlider = document.getElementById('pref-break');
-    els.goalsSlider = document.getElementById('pref-goals');
-    els.focusVal = document.getElementById('focus-val');
-    els.breakVal = document.getElementById('break-val');
-    els.goalsVal = document.getElementById('goals-val');
-    els.previewGreetingName = document.getElementById('prev-greeting-name');
-    els.previewWrapper = els.wizard ? els.wizard.querySelector('.onboard-preview-wrapper') : null;
-    els.previewPomoVal = document.getElementById('prev-pomo-val');
-    els.previewGrid = els.wizard ? els.wizard.querySelector('.preview-grid') : null;
-    els.bootLines = els.wizard ? els.wizard.querySelectorAll('.boot-line') : [];
-  };
-
-  /**
-   * Show a specific wizard step (1-indexed)
-   * @param {number} n - Step number
-   */
-  const showStep = (n) => {
-    currentStep = Math.max(1, Math.min(n, TOTAL_STEPS));
-
-    // Hide all steps, show current
-    els.steps.forEach((step) => {
-      step.classList.remove('active');
-      step.style.display = 'none';
-    });
-    
-    const activeStep = els.wizard?.querySelector(`[data-step="${currentStep}"]`);
-    if (activeStep) {
-      activeStep.style.display = '';
-      // Trigger reflow for animation
-      requestAnimationFrame(() => activeStep.classList.add('active'));
-    }
-
-    // Update progress header
-    if (els.stepText) {
-      els.stepText.textContent = `Step ${currentStep} of ${TOTAL_STEPS}`;
-    }
-    if (els.progressFill) {
-      els.progressFill.style.width = `${(currentStep / TOTAL_STEPS) * 100}%`;
-    }
-
-    // Reset boot lines if entering step 5
-    if (currentStep === 5) {
-      els.bootLines.forEach((line) => {
-        line.style.opacity = '0';
-        line.style.transform = 'translateY(5px)';
-        line.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
-      });
-    }
-  };
-
-  /**
-   * Gather inputs from all steps, save to config, and launch the dashboard
-   */
-  const finish = () => {
-    if (els.finishBtn) {
-      els.finishBtn.disabled = true;
-      els.finishBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Booting OS...';
-    }
-
-    // Play staggered terminal boot sequence lines
-    const staggerDelay = 400;
-    els.bootLines.forEach((line, index) => {
-      setTimeout(() => {
-        line.style.opacity = '1';
-        line.style.transform = 'translateY(0)';
-      }, index * staggerDelay);
-    });
-
-    // Wait until boot sequence is finished + brief buffer, then fade out wizard and boot
-    const totalBootDuration = els.bootLines.length * staggerDelay + 800;
-    
-    setTimeout(() => {
-      // Fade out onboarding container with scale zoom
-      if (els.wizard) {
-        els.wizard.style.transition = 'opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1), transform 0.6s cubic-bezier(0.16, 1, 0.3, 1)';
-        els.wizard.style.opacity = '0';
-        els.wizard.style.transform = 'scale(1.05)';
-      }
-
-      setTimeout(() => {
-        const config = UserConfig.current();
-
-        // Step 1: identity
-        if (els.nameInput && els.nameInput.value.trim()) {
-          config.user.name = els.nameInput.value.trim();
-        }
-        if (els.githubInput && els.githubInput.value.trim()) {
-          config.user.githubUsername = els.githubInput.value.trim();
-        }
-        if (els.leetcodeInput && els.leetcodeInput.value.trim()) {
-          config.user.leetcodeUsername = els.leetcodeInput.value.trim();
-        }
-
-        // Step 3: widgets configuration
-        els.widgetToggles.forEach((toggle) => {
-          const widgetName = toggle.dataset.widget;
-          if (widgetName && config.widgets[widgetName]) {
-            config.widgets[widgetName].visible = toggle.checked;
-          }
-        });
-
-        // Draggable layout order mapping
-        if (els.widgetsList) {
-          const listOrder = Array.from(els.widgetsList.children).map((child) => child.dataset.widget);
-          const widgetMap = {
-            clock: 'widget-clock',
-            weather: 'widget-weather',
-            tasks: 'widget-tasks',
-            pomodoro: 'widget-pomodoro',
-            notes: 'widget-notes',
-            news: 'widget-news',
-            calendar: 'widget-calendar',
-            github: 'widget-github',
-          };
-
-          const layoutOrder = listOrder.map((name) => widgetMap[name]).filter(Boolean);
-
-          // Append other widgets that are not inside onboarding's draggable list
-          const otherWidgets = ['widget-quote', 'widget-apps', 'widget-goals', 'widget-focus'];
-          otherWidgets.forEach((id) => {
-            if (!layoutOrder.includes(id)) {
-              layoutOrder.push(id);
-            }
-          });
-
-          config.layoutOrder = layoutOrder;
-        }
-
-        // Step 4: productivity preferences
-        config.pomodoro = {
-          focus: parseInt(els.focusSlider?.value, 10) || 25,
-          break: parseInt(els.breakSlider?.value, 10) || 5,
-        };
-        config.goals = {
-          target: parseInt(els.goalsSlider?.value, 10) || 3,
-        };
-
-        config.onboardingComplete = true;
-        UserConfig.save(config);
-
-        // Hide wizard and restore defaults
-        if (els.wizard) {
-          els.wizard.classList.add('hidden');
-          els.wizard.style.opacity = '';
-          els.wizard.style.transform = '';
-        }
-
-        // Launch dashboard
-        App.launchDashboard(config);
-      }, 600); // Wait for CSS transition
-    }, totalBootDuration);
-  };
-
-  /**
-   * Skip onboarding — save defaults and launch
-   */
-  const skip = () => {
-    const config = UserConfig.current();
-    config.onboardingComplete = true;
-    UserConfig.save(config);
-
-    if (els.wizard) els.wizard.classList.add('hidden');
-    App.launchDashboard(config);
-  };
-
-  return {
-    /**
-     * Initialize the onboarding module
-     */
-    init() {
-      cacheDOM();
-      if (!els.wizard) return;
-
-      const config = UserConfig.load();
-      if (config.onboardingComplete) {
-        els.wizard.classList.add('hidden');
-        return;
-      }
-
-      // Show wizard
-      els.wizard.classList.remove('hidden');
-      showStep(1);
-
-      // Step 1: name input live preview
-      els.nameInput?.addEventListener('input', () => {
-        const val = els.nameInput.value.trim();
-        if (els.previewGreetingName) {
-          els.previewGreetingName.textContent = val || 'Developer';
-        }
-      });
-
-      // Step 2: themes live preview & preset variables mapping
-      els.themeOptions.forEach((opt) => {
-        opt.addEventListener('click', () => {
-          els.themeOptions.forEach((o) => o.classList.remove('active'));
-          opt.classList.add('active');
-
-          const themeName = opt.dataset.theme; // aurora, cyberpunk, minimal, neon
-          
-          if (els.previewWrapper) {
-            els.previewWrapper.className = `onboard-preview-wrapper theme-${themeName}`;
-          }
-
-          const colors = {
-            aurora: '#8b5cf6',
-            cyberpunk: '#f43f5e',
-            minimal: '#6366f1',
-            neon: '#06b6d4',
-          };
-
-          const accentColor = colors[themeName] || '#8b5cf6';
-          ThemeManager.setAccent(accentColor);
-          ThemeManager.setMode('dark');
-        });
-      });
-
-      // Step 3: widgets toggles live preview
-      els.widgetToggles.forEach((toggle) => {
-        // Sync initial state on load
-        const name = toggle.dataset.widget;
-        const miniCard = els.previewGrid?.querySelector(`.mini-card[data-widget="${name}"]`);
-        if (miniCard) {
-          miniCard.classList.toggle('hidden', !toggle.checked);
-        }
-
-        toggle.addEventListener('change', () => {
-          const name = toggle.dataset.widget;
-          const miniCard = els.previewGrid?.querySelector(`.mini-card[data-widget="${name}"]`);
-          if (miniCard) {
-            miniCard.classList.toggle('hidden', !toggle.checked);
-          }
-        });
-      });
-
-      // Step 3: Sortable list configuration & live grid reorder binding
-      if (els.widgetsList && typeof Sortable !== 'undefined') {
-        new Sortable(els.widgetsList, {
-          animation: 250,
-          handle: '.onboard-drag-handle',
-          ghostClass: 'sortable-ghost',
-          onEnd: () => {
-            const order = Array.from(els.widgetsList.children).map((child) => child.dataset.widget);
-            order.forEach((widgetName) => {
-              const miniCard = els.previewGrid?.querySelector(`.mini-card[data-widget="${widgetName}"]`);
-              if (miniCard && els.previewGrid) {
-                els.previewGrid.appendChild(miniCard);
-              }
-            });
-          },
-        });
-      }
-
-      // Step 4: productivity range inputs & live preview binding
-      const setupSlider = (slider, valEl, previewEl) => {
-        if (!slider) return;
-        const update = () => {
-          const val = slider.value;
-          if (valEl) valEl.textContent = val;
-          if (previewEl) previewEl.textContent = val;
-        };
-        slider.addEventListener('input', update);
-        update();
-      };
-
-      setupSlider(els.focusSlider, els.focusVal, els.previewPomoVal);
-      setupSlider(els.breakSlider, els.breakVal);
-      setupSlider(els.goalsSlider, els.goalsVal);
-
-      // Bind per-step navigation buttons
-      for (let s = 1; s <= TOTAL_STEPS; s++) {
-        const nextBtn = document.getElementById(`onboard-next-${s}`);
-        const prevBtn = document.getElementById(`onboard-prev-${s}`);
-        nextBtn?.addEventListener('click', () => showStep(currentStep + 1));
-        prevBtn?.addEventListener('click', () => showStep(currentStep - 1));
-      }
-
-      els.skipBtn?.addEventListener('click', skip);
-      els.finishBtn?.addEventListener('click', finish);
-    },
-  };
-})();
-
-
-/* =========================================================================
- * 3. THEME MANAGER MODULE
- * Handles dark/light mode and accent color customization
- * ========================================================================= */
-
-const ThemeManager = (() => {
-  const els = {};
-
-  const cacheDOM = () => {
-    els.toggle = document.getElementById('theme-toggle');
-  };
-
-  return {
-    /**
-     * Initialize theme from config
-     * @param {Object} config - App configuration
-     */
-    init(config) {
-      cacheDOM();
-      this.setMode(config.theme.mode);
-      this.setAccent(config.theme.accent);
-
-      // Bind toggle button
-      els.toggle?.addEventListener('click', () => this.toggle());
-    },
-
-    /**
-     * Set the theme mode (dark/light)
-     * @param {string} mode - 'dark' or 'light'
-     */
-    setMode(mode) {
-      document.documentElement.setAttribute('data-theme', mode);
-
-      // Update toggle icon
-      const icon = els.toggle?.querySelector('i') || document.querySelector('#theme-toggle i');
-      if (icon) {
-        icon.className = mode === 'dark' ? 'fas fa-sun' : 'fas fa-moon';
-      }
-
-      UserConfig.set('theme.mode', mode);
-    },
-
-    /**
-     * Set the accent color and compute derived CSS custom properties
-     * @param {string} color - Hex color string
-     */
-    setAccent(color) {
-      const root = document.documentElement;
-      root.style.setProperty('--accent', color);
-      root.style.setProperty('--accent-glow', hexToRgba(color, 0.15));
-      root.style.setProperty('--accent-hover', lightenColor(color, 0.2));
-
-      UserConfig.set('theme.accent', color);
-    },
-
-    /**
-     * Toggle between dark and light mode
-     */
-    toggle() {
-      const current = document.documentElement.getAttribute('data-theme') || 'dark';
-      const next = current === 'dark' ? 'light' : 'dark';
-      this.setMode(next);
-    },
-  };
-})();
-
-
-/* =========================================================================
- * 4. CLOCK MODULE
- * Real-time clock updated every second
- * ========================================================================= */
-
-const Clock = (() => {
-  let intervalId = null;
-
-  const els = {};
-
-  const cacheDOM = () => {
-    els.time = document.getElementById('clock-time');
-    els.ampm = document.getElementById('clock-ampm');
-    els.date = document.getElementById('clock-date');
-    els.seconds = document.getElementById('clock-seconds');
-  };
-
-  /**
-   * Update all clock display elements
-   */
-  const update = () => {
-    const now = new Date();
-
-    let hours = now.getHours();
-    const minutes = String(now.getMinutes()).padStart(2, '0');
-    const seconds = String(now.getSeconds()).padStart(2, '0');
-    const ampm = hours >= 12 ? 'PM' : 'AM';
-
-    hours = hours % 12 || 12;
-
-    if (els.time) els.time.textContent = `${hours}:${minutes}`;
-    if (els.ampm) els.ampm.textContent = ampm;
-    if (els.seconds) els.seconds.textContent = `:${seconds}`;
-    if (els.date) {
-      els.date.textContent = now.toLocaleDateString('en-US', {
-        weekday: 'long',
-        year: 'numeric',
-        month: 'long',
-        day: 'numeric',
-      });
-    }
-  };
-
-  return {
-    /**
-     * Initialize the clock — start the 1-second interval
-     */
-    init() {
-      // Clean up any previous interval
-      if (intervalId) clearInterval(intervalId);
-
-      cacheDOM();
-      update();
-      intervalId = setInterval(update, 1000);
-    },
-  };
-})();
-
-
-/* =========================================================================
- * 5. WEATHER MODULE
- * Fetches weather data from OpenWeatherMap with caching
- * ========================================================================= */
-
-const Weather = (() => {
-  const API_KEY = '58150b5e6a10b632504148292ede9f48';
-  const CACHE_TTL = 30 * 60 * 1000; // 30 minutes
-
-  const ICON_MAP = {
-    '01': 'fa-sun',
-    '02': 'fa-cloud-sun',
-    '03': 'fa-cloud',
-    '04': 'fa-cloud',
-    '09': 'fa-cloud-showers-heavy',
-    '10': 'fa-cloud-rain',
-    '11': 'fa-bolt',
-    '13': 'fa-snowflake',
-    '50': 'fa-smog',
-  };
-
-  const els = {};
-
-  const cacheDOM = () => {
-    els.city = document.getElementById('weather-city');
-    els.temp = document.getElementById('weather-temp');
-    els.desc = document.getElementById('weather-desc');
-    els.icon = document.getElementById('weather-icon-display');
-    els.feels = document.getElementById('weather-feels');
-    els.humidity = document.getElementById('weather-humidity');
-  };
-
-  /**
-   * Update the weather UI with parsed data
-   * @param {Object} data - OpenWeatherMap response
-   */
-  const updateUI = (data) => {
-    if (!data || !data.main || !data.weather?.[0]) return;
-
-    const temp = Math.round(data.main.temp);
-    const feelsLike = Math.round(data.main.feels_like);
-    const humidity = data.main.humidity;
-    const description = capitalize(data.weather[0].description);
-    const iconCode = data.weather[0].icon?.slice(0, 2) || '03';
-    const iconClass = ICON_MAP[iconCode] || 'fa-cloud';
-
-    if (els.city) els.city.textContent = data.name || 'Unknown';
-    if (els.temp) els.temp.textContent = `${temp}°C`;
-    if (els.desc) els.desc.textContent = description;
-    if (els.feels) els.feels.textContent = `${feelsLike}°C`;
-    if (els.humidity) els.humidity.textContent = `${humidity}%`;
-    if (els.icon) els.icon.innerHTML = `<i class="fas ${iconClass}"></i>`;
-  };
-
-  /**
-   * Show a weather error state in the UI
-   * @param {string} msg - Error message
-   */
-  const showError = (msg) => {
-    if (els.city) els.city.textContent = msg || 'Weather unavailable';
-    if (els.temp) els.temp.textContent = '--°C';
-    if (els.desc) els.desc.textContent = '';
-    if (els.feels) els.feels.textContent = '--';
-    if (els.humidity) els.humidity.textContent = '--';
-    if (els.icon) els.icon.innerHTML = '<i class="fas fa-exclamation-triangle"></i>';
-  };
-
-  /**
-   * Fetch weather by city name
-   * @param {string} city - City name
-   */
-  const fetchByCity = async (city) => {
-    const cacheKey = `launchpad_weather_${city.toLowerCase()}`;
-    const cached = getCache(cacheKey, CACHE_TTL);
-    if (cached) {
-      updateUI(cached);
-      return;
-    }
-
+  let S;
+  try {
+    S = { ...DEF, ...JSON.parse(localStorage.getItem(KEY) || '{}') };
+  } catch (e) {
+    S = { ...DEF };
+  }
+
+  if (!S.city || typeof S.city.lat !== 'number' || typeof S.city.lon !== 'number') {
+    S.city = { ...DEF.city };
+  }
+  if (!S.owmKey) S.owmKey = DEFAULT_OWM_KEY;
+  if (!Array.isArray(S.recentCities)) S.recentCities = [];
+  if (!Array.isArray(S.widgets)) S.widgets = [...DEF.widgets];
+  if ((S.v || 0) < 3) {
+    S.theme = 'horizon';
+    S.v = 3;
+  }
+  if ((S.v || 0) < 4) {
+    S.widgets = WIDGETS.map(([id]) => ({
+      id,
+      on: !(id === 'quote' || (id === 'dev' && !(S.gh || S.lc))),
+    }));
+    S.v = 4;
+  }
+  WIDGETS.forEach(([id]) => {
+    if (!S.widgets.find((w) => w.id === id)) S.widgets.push({ id, on: true });
+  });
+
+  const getCache = (k, ttlMs) => {
     try {
-      const url = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&appid=${API_KEY}&units=metric`;
-      const data = await safeFetch(url);
-      setCache(cacheKey, data);
-      updateUI(data);
+      const raw = sessionStorage.getItem(k);
+      if (!raw) return null;
+      const { d, t } = JSON.parse(raw);
+      if (Date.now() - t > ttlMs) {
+        sessionStorage.removeItem(k);
+        return null;
+      }
+      return d;
     } catch (e) {
-      console.error('Weather fetch (city) failed:', e.message);
-      showError('Weather unavailable');
+      return null;
     }
   };
 
-  /**
-   * Fetch weather by coordinates
-   * @param {number} lat - Latitude
-   * @param {number} lon - Longitude
-   */
-  const fetchByCoords = async (lat, lon) => {
-    const cacheKey = `launchpad_weather_${lat.toFixed(2)}_${lon.toFixed(2)}`;
-    const cached = getCache(cacheKey, CACHE_TTL);
-    if (cached) {
-      updateUI(cached);
-      return;
-    }
-
+  const setCache = (k, d) => {
     try {
-      const url = `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${API_KEY}&units=metric`;
-      const data = await safeFetch(url);
-      setCache(cacheKey, data);
-      updateUI(data);
-    } catch (e) {
-      console.error('Weather fetch (coords) failed:', e.message);
-      showError('Weather unavailable');
-    }
+      sessionStorage.setItem(k, JSON.stringify({ d, t: Date.now() }));
+    } catch (e) {}
   };
 
-  return {
-    /**
-     * Initialize weather — use saved location or geolocation fallback
-     * @param {Object} config - App configuration
-     */
-    init(config) {
-      cacheDOM();
-
-      // Show loading state
-      if (els.city) els.city.textContent = 'Loading...';
-
-      const location = config.user?.location;
-      if (location && location.trim()) {
-        fetchByCity(location.trim());
-      } else if (navigator.geolocation) {
-        navigator.geolocation.getCurrentPosition(
-          (pos) => fetchByCoords(pos.coords.latitude, pos.coords.longitude),
-          () => showError('Location access denied')
-        );
-      } else {
-        showError('Geolocation not supported');
-      }
-    },
-
-    /** Expose for settings panel refresh */
-    fetchByCity,
-    fetchByCoords,
-  };
-})();
-
-
-/* =========================================================================
- * 6. TASKS MODULE
- * Task management with localStorage persistence and confetti celebration
- * ========================================================================= */
-
-const Tasks = (() => {
-  const STORAGE_KEY = 'launchpad_tasks';
-  let tasks = [];
-
-  const els = {};
-
-  const cacheDOM = () => {
-    els.input = document.getElementById('task-input');
-    els.addBtn = document.getElementById('add-task-btn');
-    els.list = document.getElementById('task-list');
-    els.empty = document.getElementById('task-empty');
-    els.count = document.getElementById('task-count');
-  };
-
-  /**
-   * Load tasks from localStorage
-   * @returns {Array} Array of task objects
-   */
-  const loadTasks = () => {
+  const save = () => {
     try {
-      tasks = JSON.parse(SafeStorage.getItem(STORAGE_KEY) || '[]');
-    } catch {
-      tasks = [];
-    }
-    return tasks;
+      localStorage.setItem(KEY, JSON.stringify(S));
+    } catch (e) {}
+    updateSub();
   };
 
-  /**
-   * Save tasks array to localStorage
-   */
-  const saveTasks = () => {
-    try {
-      SafeStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
-    } catch (e) {
-      console.warn('Failed to save tasks:', e.message);
-    }
+  const toast = (m) => {
+    const t = $('#toast');
+    if (!t) return;
+    t.textContent = m;
+    t.classList.add('on');
+    clearTimeout(toast.t);
+    toast.t = setTimeout(() => t.classList.remove('on'), 2400);
   };
 
-  /**
-   * Check if all tasks are done and fire confetti if so
-   */
-  const checkAllComplete = () => {
-    if (tasks.length > 0 && tasks.every((t) => t.done)) {
-      if (typeof confetti === 'function') {
-        confetti({
-          particleCount: 150,
-          spread: 80,
-          origin: { y: 0.6 },
-        });
-      }
-    }
+  const I = {
+    gear: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+    x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+    arrow: '<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+    search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
+    left: '<svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>',
+    right: '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>',
+    ref: '<svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg>',
+    star: '<svg viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg>',
+    edit: '<svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+    pin: '<svg viewBox="0 0 24 24"><path d="M12 21s-6-5.3-6-10a6 6 0 1 1 12 0c0 4.7-6 10-6 10z"/><circle cx="12" cy="11" r="2.2"/></svg>',
   };
 
-  /**
-   * Render the full task list into the DOM
-   */
-  const render = () => {
-    if (!els.list) return;
-    els.list.innerHTML = '';
-    const frag = document.createDocumentFragment();
+  const LOGO =
+    '<svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="var(--acc)"/><path d="M9 23l3-9 9-3-3 9z" fill="var(--accink)"/><path d="M12 14l6 6" stroke="var(--acc)" stroke-width="1.6"/></svg>';
 
-    tasks.forEach((task) => {
-      const div = document.createElement('div');
-      div.className = 'task-item';
-      div.dataset.id = task.id;
+  const app = $('#app');
 
-      const checkbox = document.createElement('input');
-      checkbox.type = 'checkbox';
-      checkbox.className = 'task-checkbox';
-      checkbox.checked = task.done;
-      checkbox.setAttribute('aria-label', `Mark "${task.text}" as ${task.done ? 'incomplete' : 'complete'}`);
-
-      const span = document.createElement('span');
-      span.className = `task-text${task.done ? ' done' : ''}`;
-      span.textContent = task.text;
-
-      const delBtn = document.createElement('button');
-      delBtn.className = 'task-delete';
-      delBtn.setAttribute('aria-label', `Delete task: ${task.text}`);
-      delBtn.innerHTML = '<i class="fas fa-trash"></i>';
-
-      div.appendChild(checkbox);
-      div.appendChild(span);
-      div.appendChild(delBtn);
-      frag.appendChild(div);
-    });
-
-    els.list.appendChild(frag);
-
-    // Update count badge
-    const doneCount = tasks.filter((t) => t.done).length;
-    if (els.count) els.count.textContent = `${doneCount}/${tasks.length}`;
-
-    // Empty state
-    if (els.empty) {
-      els.empty.classList.toggle('hidden', tasks.length > 0);
-    }
-  };
-
-  /**
-   * Add a new task
-   * @param {string} text - Task description
-   */
-  const addTask = (text) => {
-    if (!text || !text.trim()) return;
-    tasks.push({
-      id: generateId(),
-      text: text.trim(),
-      done: false,
-      createdAt: Date.now(),
-    });
-    saveTasks();
-    render();
-    checkAllComplete();
-  };
-
-  return {
-    /**
-     * Initialize the tasks module
-     */
-    init() {
-      cacheDOM();
-      loadTasks();
-      render();
-
-      // Add task on Enter key
-      els.input?.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          addTask(els.input.value);
-          els.input.value = '';
-        }
-      });
-
-      // Add task on button click
-      els.addBtn?.addEventListener('click', () => {
-        addTask(els.input?.value);
-        if (els.input) els.input.value = '';
-      });
-
-      // Event Delegation for list interactions
-      els.list?.addEventListener('click', (e) => {
-        const delBtn = e.target.closest('.task-delete');
-        if (delBtn) {
-          const id = delBtn.closest('.task-item')?.dataset.id;
-          if (id) {
-            tasks = tasks.filter((t) => t.id !== id);
-            saveTasks();
-            render();
-          }
-        }
-      });
-
-      els.list?.addEventListener('change', (e) => {
-        if (e.target.classList.contains('task-checkbox')) {
-          const id = e.target.closest('.task-item')?.dataset.id;
-          const task = tasks.find((t) => t.id === id);
-          if (task) {
-            task.done = e.target.checked;
-            saveTasks();
-            render();
-            checkAllComplete();
-          }
-        }
-      });
-    },
-
-    /** Expose for command palette */
-    addTask,
-  };
-})();
-
-
-/* =========================================================================
- * 7. QUOTE MODULE
- * Fetches inspirational quotes with caching and fallback
- * ========================================================================= */
-
-const Quote = (() => {
-  const CACHE_KEY = 'launchpad_quote';
-  const CACHE_TTL = 60 * 60 * 1000; // 1 hour
-
-  const FALLBACK_QUOTES = [
-    { text: 'The only way to do great work is to love what you do.', author: 'Steve Jobs' },
-    { text: 'Code is like humor. When you have to explain it, it\'s bad.', author: 'Cory House' },
-    { text: 'First, solve the problem. Then, write the code.', author: 'John Johnson' },
-    { text: 'Simplicity is the soul of efficiency.', author: 'Austin Freeman' },
-    { text: 'Make it work, make it right, make it fast.', author: 'Kent Beck' },
-    { text: 'The best way to predict the future is to invent it.', author: 'Alan Kay' },
-    { text: 'Talk is cheap. Show me the code.', author: 'Linus Torvalds' },
-    { text: 'Programs must be written for people to read.', author: 'Harold Abelson' },
-    { text: 'Any fool can write code that a computer can understand.', author: 'Martin Fowler' },
-    { text: 'Experience is the name everyone gives to their mistakes.', author: 'Oscar Wilde' },
+  /* ---------------- Horizon dynamic sky ---------------- */
+  const SKY = [
+    [0, '#04060e', '#0a1126', '#b8c6ff'],
+    [4.5, '#0d1030', '#2a2052', '#c9b8ff'],
+    [6, '#2a2a5e', '#c4607a', '#ffc4a8'],
+    [8, '#2b5f94', '#e3a574', '#ffe3b0'],
+    [12, '#0e4a7a', '#3d93bd', '#fff0c2'],
+    [16, '#173f78', '#5b8fb8', '#ffeab0'],
+    [18, '#3a2a6a', '#e0703c', '#ffc98a'],
+    [19.5, '#161638', '#4b2756', '#ffb99a'],
+    [21, '#080b1c', '#141a38', '#c4cffa'],
+    [24, '#04060e', '#0a1126', '#b8c6ff'],
   ];
 
-  const els = {};
+  const hx = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+  const mix = (a, b, t) =>
+    '#' +
+    hx(a)
+      .map((v, i) => Math.round(v + (hx(b)[i] - v) * t).toString(16).padStart(2, '0'))
+      .join('');
 
-  const cacheDOM = () => {
-    els.text = document.getElementById('quote-text');
-    els.author = document.getElementById('quote-author');
-    els.refresh = document.getElementById('refresh-quote');
-  };
-
-  /**
-   * Render a quote in the UI
-   * @param {string} text - Quote text
-   * @param {string} author - Quote author
-   */
-  const render = (text, author) => {
-    if (els.text) els.text.textContent = `"${text}"`;
-    if (els.author) els.author.textContent = `— ${author}`;
-  };
-
-  /**
-   * Pick a random fallback quote
-   */
-  const showFallback = () => {
-    const q = FALLBACK_QUOTES[Math.floor(Math.random() * FALLBACK_QUOTES.length)];
-    render(q.text, q.author);
-  };
-
-  /**
-   * Fetch a quote from the API
-   * @param {boolean} bypassCache - If true, skip cache check
-   */
-  const fetchQuote = async (bypassCache = false) => {
-    if (!bypassCache) {
-      const cached = getCache(CACHE_KEY, CACHE_TTL);
-      if (cached) {
-        render(cached.text, cached.author);
-        return;
-      }
+  function sky() {
+    const b = document.body.style;
+    const props = ['--skyg', '--bg', '--acc', '--stars'];
+    if (S.theme !== 'horizon') {
+      props.forEach((p) => b.removeProperty(p));
+      return;
     }
+    const d = new Date();
+    const h = d.getHours() + d.getMinutes() / 60;
+    let i = 0;
+    while (i + 1 < SKY.length - 1 && SKY[i + 1][0] <= h) i++;
+    const A = SKY[i];
+    const B = SKY[i + 1];
+    const t = (h - A[0]) / (B[0] - A[0]);
+    const c1 = mix(A[1], B[1], t);
+    const c2 = mix(A[2], B[2], t);
+    b.setProperty('--skyg', `linear-gradient(180deg,${c1} 0%,${c2} 125%) fixed`);
+    b.setProperty('--bg', c1);
+    b.setProperty('--acc', mix(A[3], B[3], t));
+    b.setProperty(
+      '--stars',
+      h < 5 ? 1 : h < 7 ? Math.max(0, (7 - h) / 2) : h > 20 ? 1 : h > 18 ? (h - 18) / 2 : 0
+    );
+  }
+  setInterval(sky, 60000);
 
-    try {
-      // Use DummyJSON quotes API (reliable, free, no key needed)
-      const data = await safeFetch('https://dummyjson.com/quotes/random');
-      if (data && data.quote && data.author) {
-        const quote = { text: data.quote, author: data.author };
-        setCache(CACHE_KEY, quote);
-        render(quote.text, quote.author);
-      } else {
-        throw new Error('Unexpected response format');
-      }
-    } catch (e) {
-      console.warn('Quote API failed, using fallback:', e.message);
-      showFallback();
-    }
+  const applyTheme = () => {
+    document.body.dataset.theme = S.theme;
+    sky();
   };
 
-  return {
-    /**
-     * Initialize the quote module
-     */
-    init() {
-      cacheDOM();
-      fetchQuote();
+  let lastPt = { x: innerWidth / 2, y: innerHeight / 2 };
+  addEventListener('pointerdown', (e) => {
+    lastPt = { x: e.clientX, y: e.clientY };
+  }, true);
 
-      // Refresh button — bypass cache
-      els.refresh?.addEventListener('click', () => fetchQuote(true));
-    },
-  };
-})();
-
-
-/* =========================================================================
- * 8. QUICK APPS MODULE
- * Configurable app launcher grid with add/delete functionality
- * ========================================================================= */
-
-const QuickApps = (() => {
-  const els = {};
-
-  const cacheDOM = () => {
-    els.grid = document.getElementById('apps-grid');
-    els.addTrigger = document.getElementById('add-app-trigger');
-    els.modal = document.getElementById('add-app-modal');
-    els.nameInput = document.getElementById('app-name-input');
-    els.urlInput = document.getElementById('app-url-input');
-    els.saveBtn = document.getElementById('save-app-btn');
-    els.cancelBtn = document.getElementById('cancel-app-btn');
-    els.closeBtn = document.getElementById('close-app-modal');
-  };
-
-  /**
-   * Get a CSS class based on icon name for app-specific coloring
-   * @param {string} icon - Font Awesome icon class
-   * @returns {string} CSS class name
-   */
-  const getAppClass = (icon) => {
-    const map = {
-      'fa-youtube': 'app-youtube',
-      'fa-github': 'app-github',
-      'fa-linkedin-in': 'app-linkedin',
-      'fa-twitter': 'app-twitter',
-      'fa-stack-overflow': 'app-stackoverflow',
-      'fa-codepen': 'app-codepen',
-      'fa-instagram': 'app-instagram',
-      'fa-discord': 'app-discord',
-      'fa-reddit': 'app-reddit',
-      'fa-spotify': 'app-spotify',
+  const setTheme = (t, after) => {
+    if (t === S.theme) return;
+    S.theme = t;
+    save();
+    const go = () => {
+      applyTheme();
+      after && after();
     };
-    return map[icon] || '';
-  };
-
-  /**
-   * Close the add-app modal and clear inputs
-   */
-  const closeModal = () => {
-    if (els.modal) els.modal.classList.add('hidden');
-    if (els.nameInput) els.nameInput.value = '';
-    if (els.urlInput) els.urlInput.value = '';
-  };
-
-  /**
-   * Open the add-app modal
-   */
-  const openModal = () => {
-    if (els.modal) els.modal.classList.remove('hidden');
-    els.nameInput?.focus();
-  };
-
-  /**
-   * Render the apps grid from config
-   */
-  const render = () => {
-    if (!els.grid) return;
-    els.grid.innerHTML = '';
-
-    const apps = UserConfig.get('quickApps') || [];
-
-    apps.forEach((app, index) => {
-      const btn = document.createElement('button');
-      btn.className = `app-btn ${getAppClass(app.icon)}`;
-      btn.dataset.url = app.url;
-      btn.title = app.name;
-
-      // Icon element
-      const iconDiv = document.createElement('div');
-      iconDiv.className = 'app-btn-icon';
-
-      if (app.brand) {
-        // Font Awesome brand icon
-        iconDiv.innerHTML = `<i class="fa-brands ${app.icon}"></i>`;
-      } else if (app.icon === 'fa-globe') {
-        // Custom app — use Google favicon service
-        let domain = app.url;
-        try {
-          domain = new URL(app.url).hostname;
-        } catch {
-          domain = app.url.replace(/^https?:\/\//, '').split('/')[0];
-        }
-        iconDiv.innerHTML = `<img src="https://www.google.com/s2/favicons?domain=${domain}&sz=64" alt="${app.name}" style="width:24px;height:24px;border-radius:4px;" onerror="this.outerHTML='<i class=\\'fas fa-globe\\'></i>'">`;
-      } else {
-        iconDiv.innerHTML = `<i class="fas ${app.icon}"></i>`;
-      }
-
-      // Name
-      const nameSpan = document.createElement('span');
-      nameSpan.textContent = app.name;
-
-      // Delete button
-      const delDiv = document.createElement('div');
-      delDiv.className = 'app-delete';
-      delDiv.innerHTML = '<i class="fas fa-times"></i>';
-      delDiv.setAttribute('aria-label', `Remove ${app.name}`);
-
-      // Delete click handler
-      delDiv.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const currentApps = UserConfig.get('quickApps') || [];
-        currentApps.splice(index, 1);
-        UserConfig.set('quickApps', currentApps);
-        render();
-      });
-
-      // App click handler — open URL
-      btn.addEventListener('click', (e) => {
-        if (e.target.closest('.app-delete')) return;
-        window.open(app.url, '_blank');
-      });
-
-      btn.appendChild(iconDiv);
-      btn.appendChild(nameSpan);
-      btn.appendChild(delDiv);
-      els.grid.appendChild(btn);
-    });
-
-    // Add the "Add App" trigger button at the end
-    if (els.addTrigger) {
-      // Clone the trigger so it's always at the end of the grid
-      const triggerClone = els.addTrigger.cloneNode(true);
-      triggerClone.addEventListener('click', openModal);
-      els.grid.appendChild(triggerClone);
+    if (document.startViewTransition && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
+      document.documentElement.style.setProperty('--tx', lastPt.x + 'px');
+      document.documentElement.style.setProperty('--ty', lastPt.y + 'px');
+      document.startViewTransition(go);
     } else {
-      // Create a fallback add button
-      const addBtn = document.createElement('button');
-      addBtn.className = 'app-btn add-app-trigger';
-      addBtn.innerHTML = '<div class="app-btn-icon"><i class="fas fa-plus"></i></div><span>Add App</span>';
-      addBtn.addEventListener('click', openModal);
-      els.grid.appendChild(addBtn);
+      go();
     }
   };
 
-  return {
-    /**
-     * Initialize quick apps from config
-     * @param {Object} config - App configuration
-     */
-    init(config) {
-      cacheDOM();
-      render();
+  /* ---------------- Onboarding ---------------- */
+  let step = 0;
+  let quiet = false;
 
-      // Modal events
-      els.saveBtn?.addEventListener('click', () => {
-        const name = els.nameInput?.value?.trim();
-        let url = els.urlInput?.value?.trim();
+  const dragList = (root, onMove) => {
+    let from = null;
+    $$('[data-id]', root).forEach((li) => {
+      li.draggable = true;
+      li.ondragstart = (e) => {
+        from = li.dataset.id;
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', from);
+      };
+      li.ondragover = (e) => {
+        e.preventDefault();
+        li.classList.add('over');
+      };
+      li.ondragleave = () => li.classList.remove('over');
+      li.ondrop = (e) => {
+        e.preventDefault();
+        li.classList.remove('over');
+        if (from && from !== li.dataset.id) onMove(from, li.dataset.id);
+      };
+    });
+  };
 
-        if (!name || !url) return;
+  const moveW = (a, b) => {
+    const i = S.widgets.findIndex((w) => w.id === a);
+    const [w] = S.widgets.splice(i, 1);
+    S.widgets.splice(S.widgets.findIndex((x) => x.id === b), 0, w);
+    save();
+  };
 
-        // Auto-prepend protocol if missing
-        if (!url.startsWith('http://') && !url.startsWith('https://')) {
-          url = 'https://' + url;
+  const themeHTML = () =>
+    `<div class="themes">${THEMES.map(
+      (t) =>
+        `<button class="th ${S.theme === t[0] ? 'on' : ''}" data-th="${t[0]}"><i style="background:${t[4]};--c:${t[3]}"></i><span>${t[1]}</span><em>${t[2]}</em></button>`
+    ).join('')}</div>`;
+
+  const widgetsHTML = () =>
+    `<ul class="wl">${S.widgets
+      .filter((w) => w.id !== 'time')
+      .map(
+        (w) =>
+          `<li data-id="${w.id}"><span class="grip" aria-hidden="true">⋮⋮</span><span>${WIDGETS.find((x) => x[0] === w.id)[1]}</span><input type="checkbox" class="sw" aria-label="Toggle ${w.id}" data-w="${w.id}" ${w.on ? 'checked' : ''}></li>`
+      )
+      .join('')}</ul>`;
+
+  const wireTheme = (root, after) =>
+    $$('[data-th]', root).forEach((b) => {
+      b.onclick = () => setTheme(b.dataset.th, after);
+    });
+
+  const wireWidgets = (root, after) => {
+    $$('[data-w]', root).forEach((c) => {
+      c.onchange = () => {
+        S.widgets.find((w) => w.id === c.dataset.w).on = c.checked;
+        save();
+        after && after(true);
+      };
+    });
+    dragList(root, (a, b) => {
+      moveW(a, b);
+      after && after(false);
+    });
+  };
+
+  const preview = () => {
+    const on = (id) => S.widgets.find((w) => w.id === id)?.on;
+    const d = new Date();
+    return `<div class="prev"><div class="bar2"><i></i><i></i><i></i></div><h3>Hello, <span>${esc(
+      S.name || 'Developer'
+    )}</span></h3><div class="pg2">
+      ${on('time') ? `<div><span class="eyebrow">Local</span><b>${d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: !S.h24 })}</b></div>` : ''}
+      ${on('weather') ? `<div><span class="eyebrow">Weather</span><b>${esc(S.city.n)}</b></div>` : ''}
+      ${on('tasks') ? `<div class="w2"><span class="eyebrow">Tasks</span><p style="margin-top:6px">Ship the thing</p></div>` : ''}
+      ${on('pomodoro') ? `<div><span class="eyebrow">Focus</span><b>${S.pomo.len || 25}:00</b></div>` : ''}
+      ${on('calendar') ? `<div><span class="eyebrow">Date</span><b>${d.toLocaleDateString([], { month: 'short', day: 'numeric' })}</b></div>` : ''}
+      ${on('habits') ? `<div><span class="eyebrow">Habits</span><b>7d streak</b></div>` : ''}
+      ${on('goals') ? `<div><span class="eyebrow">Goals</span><b>0/3</b></div>` : ''}
+      ${on('dev') ? `<div><span class="eyebrow">Developer</span><b>${esc(S.gh ? '@' + S.gh : 'Stats')}</b></div>` : ''}
+      ${on('quote') ? `<div class="w2"><span class="eyebrow">Quote</span></div>` : ''}
+      ${on('notes') ? `<div class="w2"><span class="eyebrow">Notes</span></div>` : ''}
+    </div></div>`;
+  };
+
+  function renderSetup() {
+    applyTheme();
+    const T = [
+      [
+        'Identity',
+        'How should LaunchPad call you?',
+        'Your name and public profiles personalise the greeting and the developer stats widget. Everything stays in this browser.',
+      ],
+      [
+        'Appearance',
+        'Choose a look for your desk.',
+        'Each theme restyles every surface at once. You can switch any time with the command bar.',
+      ],
+      [
+        'Widgets',
+        'Decide what stays on your desk.',
+        'Toggle what you need and drag to set the order. You can change this later in Settings.',
+      ],
+    ][step];
+
+    let body = '';
+    if (step === 0) {
+      body = `<label class="f"><span class="eyebrow">Your name</span><input type="text" id="n" placeholder="Developer" value="${esc(S.name)}" autocomplete="off"></label>
+        <label class="f"><span class="eyebrow">GitHub username</span><input type="text" id="g" placeholder="octocat" value="${esc(S.gh)}" autocomplete="off"></label>
+        <label class="f"><span class="eyebrow">LeetCode username · optional</span><input type="text" id="l" placeholder="your-username" value="${esc(S.lc)}" autocomplete="off"></label>`;
+    } else if (step === 1) {
+      body = themeHTML();
+    } else if (step === 2) {
+      body = widgetsHTML();
+    }
+
+    app.innerHTML = `<div class="setup ${quiet ? 'quiet' : ''}"><section>
+      <div class="steps">${[0, 1, 2].map((i) => `<i class="${i <= step ? 'on' : ''}"></i>`).join('')}</div>
+      <div class="brand" style="margin-bottom:36px">${LOGO}LaunchPad</div>
+      <span class="eyebrow">Step ${step + 1} of 3 · ${T[0]}</span><h1>${T[1]}</h1><p class="lead">${T[2]}</p>${body}
+      <div class="nav"><div class="row">${step ? `<button class="btn" id="back">Back</button>` : ''}<button class="btn" id="skip" style="border-color:transparent;color:var(--mute)">Skip setup</button></div>
+      <button class="btn pri" id="next">${step === 2 ? 'Open my desk' : 'Continue'} ${I.arrow}</button></div></section>
+      <aside aria-label="Live preview">${preview()}</aside></div>`;
+
+    const rerender = () => {
+      const y = scrollY;
+      quiet = true;
+      renderSetup();
+      quiet = false;
+      scrollTo(0, y);
+    };
+
+    if (step === 0) {
+      const f = () => {
+        S.name = $('#n').value.trim();
+        S.gh = $('#g').value.trim().replace(/^@/, '');
+        S.lc = $('#l').value.trim();
+        save();
+        $('aside').innerHTML = preview();
+      };
+      ['n', 'g', 'l'].forEach((i) => {
+        $('#' + i).oninput = f;
+      });
+      $('#n').focus();
+      $$('input', app).forEach((i) => {
+        i.onkeydown = (e) => {
+          if (e.key === 'Enter') $('#next').click();
+        };
+      });
+    }
+    if (step === 1) wireTheme(app, rerender);
+    if (step === 2) {
+      wireWidgets(app, (toggleOnly) => {
+        if (toggleOnly) $('aside').innerHTML = preview();
+        else rerender();
+      });
+    }
+
+    $('#next').onclick = () => {
+      if (step < 2) {
+        step++;
+        renderSetup();
+      } else {
+        finish();
+      }
+    };
+    const bk = $('#back');
+    if (bk) {
+      bk.onclick = () => {
+        step--;
+        renderSetup();
+      };
+    }
+    $('#skip').onclick = finish;
+  }
+
+  function finish() {
+    if (S.gh || S.lc) {
+      const d = S.widgets.find((w) => w.id === 'dev');
+      if (d) d.on = true;
+    }
+    S.setup = true;
+    save();
+    renderDash();
+  }
+
+  /* ---------------- Dashboard ---------------- */
+  const greeting = () => {
+    const h = new Date().getHours();
+    return h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 21 ? 'Good evening' : 'Good night';
+  };
+
+  const W = {};
+  const ICO = {
+    tasks: '<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8.5 12l2.5 2.5 4.5-5"/>',
+    weather: '<path d="M7 18h10a4 4 0 0 0 .5-8 5.5 5.5 0 0 0-10.4 1.5A3.3 3.3 0 0 0 7 18z"/>',
+    pomodoro: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 3h6"/>',
+    calendar: '<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M8 3v4M16 3v4"/>',
+    habits: '<path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2M20 4v5h-5M4 20v-5h5"/>',
+    goals: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/>',
+    notes: '<path d="M4 20h4L19 9l-4-4L4 16z"/>',
+    dev: '<path d="M9 8l-5 4 5 4M15 8l5 4-5 4"/>',
+    quote: '<path d="M5 17c0-4 1-7 4-9M13 17c0-4 1-7 4-9"/>',
+  };
+
+  function burst(x, y, n = 14) {
+    if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+    for (let i = 0; i < n; i++) {
+      const p = document.createElement('i');
+      p.className = 'pt';
+      p.style.cssText = `left:${x}px;top:${y}px;background:${i % 3 ? 'var(--acc)' : 'var(--ink)'}`;
+      document.body.appendChild(p);
+      const a = Math.random() * 6.28;
+      const d = 24 + Math.random() * (n > 20 ? 120 : 50);
+      p.animate(
+        [
+          { transform: 'translate(0,0) scale(1)', opacity: 1 },
+          { transform: `translate(${Math.cos(a) * d}px,${Math.sin(a) * d + 20}px) scale(0)`, opacity: 0 },
+        ],
+        { duration: 600 + Math.random() * 400, easing: 'cubic-bezier(.2,.8,.2,1)' }
+      ).onfinish = () => p.remove();
+    }
+  }
+
+  const burstEl = (el, n) => {
+    const r = el.getBoundingClientRect();
+    burst(r.left + r.width / 2, r.top + r.height / 2, n);
+  };
+
+  const setChip = (el, t) => {
+    if (!el) return;
+    if (el.textContent !== t) {
+      el.textContent = t;
+      el.classList.remove('bump');
+      void el.offsetWidth;
+      el.classList.add('bump');
+    }
+  };
+
+  const cardShell = (id, title, acts, inner, cls = '') =>
+    `<section class="card ${cls}" data-id="${id}" aria-label="${title}"><div class="ch" draggable="true"><span class="ct"><svg viewBox="0 0 24 24">${ICO[id] || ''}</svg><span class="eyebrow">${title}</span></span><div class="acts">${acts || ''}</div></div>${inner}</section>`;
+
+  const sub = () => {
+    const o = S.tasks.filter((t) => !t.d).length;
+    return `${o ? o + (o === 1 ? ' task' : ' tasks') + ' waiting' : 'Nothing waiting'} · ${S.pomo.done} focus ${S.pomo.done === 1 ? 'session' : 'sessions'} today`;
+  };
+
+  function updateSub() {
+    const e = document.getElementById('sub');
+    if (e) e.textContent = sub();
+  }
+
+  const splitWords = (t, start = 0) =>
+    t
+      .split(' ')
+      .map((w, i) => `<span class="w" style="--i:${start + i}">${w}</span>`)
+      .join(' ');
+
+  let first = true;
+
+  function renderDash() {
+    applyTheme();
+    first = true;
+    const nm = esc(S.name || 'Developer');
+    app.innerHTML = `<div class="shell"><header class="top"><div class="brand">${LOGO}<span class="bn">LaunchPad</span></div><div id="ht"></div><span class="sp"></span><div class="pill"><button class="ibtn" id="hp" title="Shortcuts (?)" aria-label="Shortcuts"><b style="font:600 15px var(--f)">?</b></button><button class="ibtn" id="fm" title="Focus mode (F)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg><span class="lb">Focus</span></button><button class="ibtn" id="cmdk" title="Command bar (Ctrl/⌘ K)">${I.search}<span class="kbd">⌘K</span></button><button class="ibtn" id="set" aria-label="Settings" title="Settings">${I.gear}</button></div></header>
+      <div class="scroll"><div class="hero"><div class="hl2"><h1>${splitWords(greeting() + ',', 0)} <span class="nm">${splitWords(nm + '.', 3)}</span></h1><p class="sub" id="sub">${sub()}</p></div>
+        <div class="swrap"><div class="sbox"><button class="eng" id="eng" title="Tab switches search engine">${ENG[S.eng][0]}</button><input id="q" type="text" autocomplete="off" spellcheck="false" placeholder="Search or type > for commands" aria-label="Search"><span class="kbd">/</span><button class="ibtn" id="go" aria-label="Search" style="background:var(--acc);color:var(--accink)">${I.arrow}</button></div><div id="sug"></div></div></div>
+      <main class="grid" id="grid"></main></div>
+      <nav class="dock" id="apps" aria-label="Quick apps"></nav></div>`;
+
+    $('#set').onclick = openSettings;
+    $('#fm').onclick = openFocus;
+    $('#hp').onclick = shortcuts;
+    $('#cmdk').onclick = () => {
+      const q = $('#q');
+      q.focus();
+      q.value = '>';
+      q.dispatchEvent(new Event('input'));
+    };
+
+    buildGrid();
+    renderApps();
+    wireSearch();
+
+    const hints = [
+      'Search or type > for commands',
+      'Try: + buy milk (adds a task)',
+      'Try: > weather (search location)',
+      'Tab switches search engine',
+    ];
+    let hi = 0;
+    clearInterval(window._hint);
+    window._hint = setInterval(() => {
+      const q = $('#q');
+      if (q && document.activeElement !== q) {
+        hi = (hi + 1) % hints.length;
+        q.placeholder = hints[hi];
+      }
+    }, 3800);
+
+    requestAnimationFrame(() => {
+      first = false;
+    });
+  }
+
+  function shortcuts() {
+    modal(
+      `<h2>Keyboard shortcuts</h2><div class="kbl">${[
+        ['/', 'Focus search'],
+        ['⌘ / Ctrl K', 'Command bar'],
+        ['>', 'Commands in search'],
+        ['+ text', 'Add a task from search'],
+        ['Tab', 'Switch search engine'],
+        ['F', 'Focus mode'],
+        ['Esc', 'Close anything'],
+        ['?', 'This list'],
+      ]
+        .map((k) => `<span class="kbd" style="justify-self:start">${k[0]}</span><span>${k[1]}</span>`)
+        .join('')}</div><div class="row" style="justify-content:flex-end;margin-top:16px"><button class="btn pri" data-close>Got it</button></div>`
+    );
+  }
+
+  function buildGrid() {
+    Object.values(W).forEach((w) => w.stop && w.stop());
+    const g = $('#grid');
+    if (!g) return;
+    const act = S.widgets.filter((w) => w.on && w.id !== 'time');
+    const ht = $('#ht');
+    if (ht) {
+      const timeCfg = S.widgets.find((w) => w.id === 'time');
+      if (!timeCfg || timeCfg.on) {
+        ht.innerHTML = W.time.html();
+        W.time.mount(ht);
+      } else {
+        ht.innerHTML = '';
+      }
+    }
+
+    if (!act.length) {
+      g.innerHTML = `<div class="empty" style="grid-column:1/-1">No widgets on. Turn some on in Settings.</div>`;
+      return;
+    }
+
+    g.innerHTML = act.map((w) => W[w.id].html()).join('');
+    if (first) {
+      $$('.card', g).forEach((c, i) => {
+        c.classList.add('enter');
+        c.style.setProperty('--i', i);
+      });
+    }
+    act.forEach((w) => W[w.id].mount && W[w.id].mount($(`[data-id="${w.id}"]`, g)));
+
+    const io = new IntersectionObserver(
+      (es) => {
+        let k = 0;
+        es.forEach((e) => {
+          if (e.isIntersecting) {
+            e.target.style.setProperty('--d', k++ * 90 + 'ms');
+            e.target.classList.add('in');
+            io.unobserve(e.target);
+          }
+        });
+      },
+      { threshold: 0.06 }
+    );
+    $$('.card.enter', g).forEach((c) => io.observe(c));
+    setTimeout(() => $$('.card.enter:not(.in)', g).forEach((c) => c.classList.add('in')), 1200);
+
+    dragList(g, (a, b) => {
+      moveW(a, b);
+      buildGrid();
+    });
+
+    g.onmousemove = (e) => {
+      const c = e.target.closest('.card');
+      if (!c) return;
+      const r = c.getBoundingClientRect();
+      c.style.setProperty('--mx', e.clientX - r.left + 'px');
+      c.style.setProperty('--my', e.clientY - r.top + 'px');
+    };
+
+    $$('.card', g).forEach((c) => {
+      c.draggable = false;
+      const h = $('.ch', c);
+      h.onmousedown = (e) => {
+        if (!e.target.closest('button, input, a')) c.draggable = true;
+      };
+      h.onmouseup = () => {
+        c.draggable = false;
+      };
+      c.ondragend = () => {
+        c.draggable = false;
+        c.classList.remove('drag');
+      };
+      c.addEventListener('dragstart', () => c.classList.add('drag'));
+    });
+  }
+
+  /* ---------------- Time ---------------- */
+  const roll = (el, str) => {
+    if (!el || el._s === str) return;
+    const old = el._s || '';
+    el._s = str;
+    if (!el.children.length || old.length !== str.length) {
+      el.innerHTML = [...str]
+        .map((c) => (c === ':' ? `<span class="col">:</span>` : `<span class="dg">${c}</span>`))
+        .join('');
+      return;
+    }
+    [...str].forEach((c, i) => {
+      const sp = el.children[i];
+      if (c !== ':' && sp.textContent !== c) {
+        sp.textContent = c;
+        sp.classList.remove('r');
+        void sp.offsetWidth;
+        sp.classList.add('r');
+      }
+    });
+  };
+
+  W.time = {
+    html: () =>
+      `<div class="hclock" id="hcl" title="Click to switch 12h / 24h" role="button" tabindex="0"><div class="clock hc"><span id="tm"></span><small id="ap"></small></div><div class="hmeta"><span id="dt"></span><span class="mono" id="ph"></span></div><svg class="msun" viewBox="0 0 100 34" aria-hidden="true"><path d="M2 32Q50 -14 98 32"/><circle id="sdot" r="3.6" cx="2" cy="32"/></svg></div>`,
+    mount(c) {
+      const tick = () => {
+        const d = new Date();
+        let h = d.getHours();
+        const m = String(d.getMinutes()).padStart(2, '0');
+        let ap = '';
+        if (S.h24) {
+          h = String(h).padStart(2, '0');
+        } else {
+          ap = h >= 12 ? 'PM' : 'AM';
+          h = String(h % 12 || 12).padStart(2, '0');
+        }
+        roll($('#tm', c), h + ':' + m);
+        $('#ap', c).textContent = ap || String(d.getSeconds()).padStart(2, '0');
+        $('#dt', c).textContent = d.toLocaleDateString('en-GB', {
+          weekday: 'short',
+          day: 'numeric',
+          month: 'short',
+        });
+        const hr = d.getHours() + d.getMinutes() / 60;
+        const night = hr < 6 || hr >= 18;
+        const t = night ? (hr >= 18 ? hr - 18 : hr + 6) / 12 : (hr - 6) / 12;
+        const u = 1 - t;
+        const dot = $('#sdot', c);
+        dot.setAttribute('cx', u * u * 2 + 2 * u * t * 50 + t * t * 98);
+        dot.setAttribute('cy', u * u * 32 - 28 * u * t + t * t * 32);
+        dot.style.opacity = night ? 0.55 : 1;
+        $('#ph', c).textContent =
+          hr < 5 ? 'Deep night' : hr < 12 ? 'Morning' : hr < 17 ? 'Afternoon' : hr < 21 ? 'Evening' : 'Night';
+      };
+      tick();
+      const id = setInterval(tick, 1000);
+      this.stop = () => clearInterval(id);
+      const f = () => {
+        S.h24 = !S.h24;
+        save();
+        tick();
+      };
+      $('#hcl', c).onclick = f;
+      $('#hcl', c).onkeydown = (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          f();
+        }
+      };
+    },
+  };
+
+  /* ---------------- Weather (OpenWeatherMap + Location Search) ---------------- */
+  const OWM_SVG = (id) => {
+    if (id === 800) {
+      return '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>';
+    }
+    if (id === 801 || id === 802) {
+      return '<circle cx="9" cy="8" r="3"/><path d="M9 2v1M3 8h1M4.5 3.5l.7.7M7 20h10a4 4 0 0 0 .5-8 5.5 5.5 0 0 0-10.4 1.5A3.3 3.3 0 0 0 7 20z"/>';
+    }
+    if (id === 803 || id === 804) {
+      return '<path d="M7 18h10a4 4 0 0 0 .5-8 5.5 5.5 0 0 0-10.4 1.5A3.3 3.3 0 0 0 7 18z"/>';
+    }
+    if (id >= 700 && id < 800) {
+      return '<path d="M4 9h16M3 13h18M6 17h12"/>';
+    }
+    if (id >= 600 && id < 700) {
+      return '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/>';
+    }
+    if (id >= 300 && id < 600) {
+      return '<path d="M7 15h10a4 4 0 0 0 .5-8 5.5 5.5 0 0 0-10.4 1.5A3.3 3.3 0 0 0 7 15zM8 18l-1 3M12 18l-1 3M16 18l-1 3"/>';
+    }
+    if (id >= 200 && id < 300) {
+      return '<path d="M7 14h10a4 4 0 0 0 .5-8 5.5 5.5 0 0 0-10.4 1.5A3.3 3.3 0 0 0 7 14zM12 15l-2 4h3l-2 3"/>';
+    }
+    return '<path d="M7 18h10a4 4 0 0 0 .5-8 5.5 5.5 0 0 0-10.4 1.5A3.3 3.3 0 0 0 7 18z"/>';
+  };
+
+  const capitalizeWords = (str) =>
+    String(str || '')
+      .split(' ')
+      .map((w) => (w ? w[0].toUpperCase() + w.slice(1) : ''))
+      .join(' ');
+
+  const buildDailyForecast = (cur, forecast) => {
+    const tz = forecast?.city?.timezone || cur?.timezone || 0;
+    const toLocalDay = (dtSec) => new Date((dtSec + tz) * 1000).toISOString().slice(0, 10);
+    const todayKey = toLocalDay(cur.dt || Math.floor(Date.now() / 1000));
+    const byDay = new Map();
+
+    (forecast?.list || []).forEach((item) => {
+      const dayKey = toLocalDay(item.dt);
+      const hr = new Date((item.dt + tz) * 1000).getUTCHours();
+      const entry = byDay.get(dayKey) || {
+        key: dayKey,
+        hi: -Infinity,
+        lo: Infinity,
+        code: item.weather?.[0]?.id || 800,
+        bestDist: 99,
+      };
+      entry.hi = Math.max(entry.hi, item.main.temp_max);
+      entry.lo = Math.min(entry.lo, item.main.temp_min);
+      const dist = Math.abs(hr - 12);
+      if (dist < entry.bestDist && item.weather?.[0]?.id) {
+        entry.bestDist = dist;
+        entry.code = item.weather[0].id;
+      }
+      byDay.set(dayKey, entry);
+    });
+
+    if (!byDay.has(todayKey)) {
+      byDay.set(todayKey, {
+        key: todayKey,
+        hi: cur.main.temp_max ?? cur.main.temp,
+        lo: cur.main.temp_min ?? cur.main.temp,
+        code: cur.weather?.[0]?.id || 800,
+      });
+    } else {
+      const td = byDay.get(todayKey);
+      td.hi = Math.max(td.hi, cur.main.temp_max ?? cur.main.temp);
+      td.lo = Math.min(td.lo, cur.main.temp_min ?? cur.main.temp);
+    }
+
+    return [...byDay.values()]
+      .sort((a, b) => a.key.localeCompare(b.key))
+      .slice(0, 4)
+      .map((d, idx) => ({
+        d:
+          idx === 0 && d.key === todayKey
+            ? 'Today'
+            : new Date(d.key + 'T12:00:00Z').toLocaleDateString('en-GB', {
+                weekday: 'short',
+                timeZone: 'UTC',
+              }),
+        c: d.code,
+        hi: d.hi,
+        lo: d.lo,
+      }));
+  };
+
+  function rememberCity(city) {
+    S.city = city;
+    const key = `${city.n}|${city.country || ''}`;
+    S.recentCities = [
+      city,
+      ...S.recentCities.filter((c) => `${c.n}|${c.country || ''}` !== key),
+    ].slice(0, 5);
+    save();
+  }
+
+  function openCitySearch(onPicked) {
+    const key = (S.owmKey || DEFAULT_OWM_KEY).trim();
+    const recents = S.recentCities || [];
+    modal(
+      `<h2>Search weather location</h2>
+      <div class="loc-search-row">
+        <input type="text" id="cy" placeholder="Search city, state, or country…" value="${esc(S.city.n)}" autocomplete="off">
+        <button class="btn pri" id="cs">Search</button>
+      </div>
+      <div class="row" style="justify-content:space-between;margin-top:10px;flex-wrap:wrap">
+        <button class="chip" id="cgeo">${I.pin.replace('<svg', '<svg width="13" height="13" style="stroke:currentColor;fill:none;stroke-width:2;vertical-align:-2px;margin-right:4px"')} Use my current location</button>
+        <span class="eyebrow" id="cstatus"></span>
+      </div>
+      ${
+        recents.length
+          ? `<div class="eyebrow" style="margin-top:16px">Recent locations</div><div class="loc-chips" id="crecents">${recents
+              .map(
+                (c, i) =>
+                  `<button class="chip ${c.n === S.city.n ? 'on' : ''}" data-rc="${i}">${esc(c.n)}${c.country ? ', ' + esc(c.country) : ''}</button>`
+              )
+              .join('')}</div>`
+          : ''
+      }
+      <div class="loc-results" id="cr"></div>
+      <div class="row" style="justify-content:flex-end;margin-top:8px"><button class="btn" data-close>Cancel</button></div>`,
+      (m) => {
+        const inp = $('#cy', m);
+        const resBox = $('#cr', m);
+        const statusEl = $('#cstatus', m);
+
+        const pickCity = (cityObj) => {
+          rememberCity(cityObj);
+          closeModal();
+          toast(`Weather set to ${cityObj.n}${cityObj.country ? ', ' + cityObj.country : ''}`);
+          if (onPicked) onPicked();
+          else buildGrid();
+        };
+
+        const searchLocations = async () => {
+          const q = inp.value.trim();
+          if (!q) return;
+          statusEl.textContent = 'Searching…';
+          resBox.innerHTML = '';
+          try {
+            const resp = await fetch(
+              `https://api.openweathermap.org/geo/1.0/direct?q=${encodeURIComponent(q)}&limit=5&appid=${encodeURIComponent(key)}`
+            );
+            const data = await resp.json();
+            if (!resp.ok) {
+              statusEl.textContent = '';
+              resBox.innerHTML = `<div class="mute" style="font-size:13px">${esc(data?.message || 'Unable to search locations.')}</div>`;
+              return;
+            }
+            if (!Array.isArray(data) || !data.length) {
+              statusEl.textContent = '0 matches';
+              resBox.innerHTML = `<div class="mute" style="font-size:13px">No matching locations found. Try another city or add a country code (e.g. "Paris, FR").</div>`;
+              return;
+            }
+            statusEl.textContent = `${data.length} found`;
+            resBox.innerHTML = data
+              .map((item, idx) => {
+                const subLoc = [item.state, item.country].filter(Boolean).join(', ');
+                return `<button class="loc-item" data-idx="${idx}"><div><b>${esc(item.name)}</b><small>${esc(subLoc || 'Location')}</small></div><small>${item.lat.toFixed(2)}, ${item.lon.toFixed(2)}</small></button>`;
+              })
+              .join('');
+            $$('[data-idx]', resBox).forEach((btn) => {
+              btn.onclick = () => {
+                const chosen = data[+btn.dataset.idx];
+                pickCity({
+                  n: chosen.name,
+                  lat: chosen.lat,
+                  lon: chosen.lon,
+                  country: chosen.country || '',
+                });
+              };
+            });
+          } catch (e) {
+            statusEl.textContent = '';
+            resBox.innerHTML = `<div class="mute" style="font-size:13px">Search unavailable. Check your internet connection.</div>`;
+          }
+        };
+
+        $('#cs', m).onclick = searchLocations;
+        inp.onkeydown = (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            searchLocations();
+          }
+        };
+
+        $$('[data-rc]', m).forEach((btn) => {
+          btn.onclick = () => {
+            const c = recents[+btn.dataset.rc];
+            if (c) pickCity(c);
+          };
+        });
+
+        $('#cgeo', m).onclick = () => {
+          if (!navigator.geolocation) {
+            statusEl.textContent = 'Geolocation unsupported';
+            return;
+          }
+          statusEl.textContent = 'Locating…';
+          navigator.geolocation.getCurrentPosition(
+            async (pos) => {
+              try {
+                const { latitude: lat, longitude: lon } = pos.coords;
+                const resp = await fetch(
+                  `https://api.openweathermap.org/geo/1.0/reverse?lat=${lat}&lon=${lon}&limit=1&appid=${encodeURIComponent(key)}`
+                );
+                const data = await resp.json();
+                const loc = Array.isArray(data) && data[0];
+                pickCity({
+                  n: loc?.name || 'Current Location',
+                  lat,
+                  lon,
+                  country: loc?.country || '',
+                });
+              } catch (e) {
+                pickCity({
+                  n: 'Current Location',
+                  lat: pos.coords.latitude,
+                  lon: pos.coords.longitude,
+                  country: '',
+                });
+              }
+            },
+            () => {
+              statusEl.textContent = 'Location permission denied';
+            },
+            { timeout: 10000 }
+          );
+        };
+
+        inp.focus();
+        inp.select();
+      }
+    );
+  }
+
+  W.weather = {
+    html: () =>
+      cardShell(
+        'weather',
+        'Weather',
+        `<button class="chip" data-u title="Switch °C / °F">${S.f ? '°F' : '°C'}</button><button class="ibtn" data-city aria-label="Search location" title="Search location">${I.search}</button><button class="ibtn" data-ref aria-label="Refresh weather" title="Refresh">${I.ref}</button>`,
+        `<div id="wb" class="mute" style="flex:1;display:flex;flex-direction:column;min-height:0">Loading forecast…</div>`
+      ),
+    mount(c) {
+      let cache = null;
+      const T = (v) => Math.round(S.f ? (v * 9) / 5 + 32 : v);
+
+      const render = () => {
+        const b = $('#wb', c);
+        if (!b || !cache) return;
+        const { cur, days, label } = cache;
+        const condId = cur.weather?.[0]?.id || 800;
+        const desc = capitalizeWords(cur.weather?.[0]?.description || 'Clear');
+        const windKmh = Math.round((cur.wind?.speed || 0) * 3.6);
+
+        b.className = '';
+        b.style.cssText = 'flex:1;display:flex;flex-direction:column;min-height:0';
+        b.innerHTML = `<div class="wtop">
+            <svg class="wic" viewBox="0 0 24 24">${OWM_SVG(condId)}</svg>
+            <div class="wt">${T(cur.main.temp)}°</div>
+            <div class="wc">
+              <b>${esc(desc)}</b>
+              <button class="wcity-btn" type="button" data-city-inline title="Search another location">
+                <span>${esc(label)}</span>${I.search}
+              </button>
+            </div>
+          </div>
+          <div class="mono mute wm">FEELS ${T(cur.main.feels_like)}° · ${cur.main.humidity}% HUMID · ${windKmh} KM/H</div>
+          <div class="fc">${days
+            .map(
+              (d) =>
+                `<div><span class="eyebrow">${esc(d.d)}</span><svg viewBox="0 0 24 24">${OWM_SVG(d.c)}</svg><b>${T(d.hi)}°</b><span class="mute">${T(d.lo)}°</span></div>`
+            )
+            .join('')}</div>`;
+
+        $('[data-city-inline]', b).onclick = () => openCitySearch(() => load(true));
+      };
+
+      const load = async (force = false) => {
+        const b = $('#wb', c);
+        const refBtn = $('[data-ref]', c);
+        if (!b) return;
+        const { lat, lon, n, country } = S.city;
+        const apiKey = (S.owmKey || DEFAULT_OWM_KEY).trim();
+        const cacheKey = `lp_owm_${lat.toFixed(2)}_${lon.toFixed(2)}`;
+
+        if (!force) {
+          const cached = getCache(cacheKey, 15 * 60 * 1000);
+          if (cached) {
+            cache = cached;
+            render();
+            return;
+          }
         }
 
-        const apps = UserConfig.get('quickApps') || [];
-        apps.push({ name, url, icon: 'fa-globe', brand: false });
-        UserConfig.set('quickApps', apps);
-        render();
+        b.className = 'mute';
+        b.innerHTML = 'Loading forecast…';
+        refBtn?.classList.add('spin');
+
+        try {
+          const [curRes, fcRes] = await Promise.all([
+            fetch(
+              `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${encodeURIComponent(apiKey)}&units=metric`
+            ),
+            fetch(
+              `https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&appid=${encodeURIComponent(apiKey)}&units=metric`
+            ),
+          ]);
+          const cur = await curRes.json();
+          const forecast = await fcRes.json();
+
+          if (!curRes.ok) {
+            throw new Error(cur?.message || `Weather error (${curRes.status})`);
+          }
+
+          const days = fcRes.ok
+            ? buildDailyForecast(cur, forecast)
+            : [
+                {
+                  d: 'Today',
+                  c: cur.weather?.[0]?.id || 800,
+                  hi: cur.main.temp_max ?? cur.main.temp,
+                  lo: cur.main.temp_min ?? cur.main.temp,
+                },
+              ];
+
+          const displayCity = n || cur.name || 'Unknown';
+          const displayCountry = country || cur.sys?.country || '';
+          const label = displayCountry ? `${displayCity}, ${displayCountry}` : displayCity;
+
+          cache = { cur, days, label };
+          setCache(cacheKey, cache);
+          render();
+        } catch (e) {
+          b.className = 'mute';
+          b.innerHTML = `Couldn't load weather (${esc(e.message)}).<br><button class="chip" style="margin-top:10px" data-retry>Retry</button> <button class="chip" style="margin-top:10px" data-city-err>Search location</button>`;
+          $('[data-retry]', b)?.addEventListener('click', () => load(true));
+          $('[data-city-err]', b)?.addEventListener('click', () => openCitySearch(() => load(true)));
+        } finally {
+          refBtn?.classList.remove('spin');
+        }
+      };
+
+      load(false);
+      $('[data-ref]', c).onclick = () => load(true);
+      $('[data-u]', c).onclick = () => {
+        S.f = !S.f;
+        save();
+        $('[data-u]', c).textContent = S.f ? '°F' : '°C';
+        if (cache) render();
+      };
+      $('[data-city]', c).onclick = () => openCitySearch(() => load(true));
+    },
+  };
+
+  /* ---------------- Tasks ---------------- */
+  let newId = 0;
+  const taskItem = (t, pin) =>
+    `<li class="item ${t.d ? 'done' : ''} ${t.id === newId ? 'new' : ''}" data-tid="${t.id}"><input type="checkbox" class="cb" ${t.d ? 'checked' : ''} aria-label="Complete"><span class="t">${esc(t.t)}</span>${pin ? `<button class="ibtn star ${t.p ? 'on' : ''}" aria-label="Pin task" aria-pressed="${!!t.p}">${I.star}</button>` : ''}<button class="ibtn x" aria-label="Delete">${I.x}</button></li>`;
+
+  W.tasks = {
+    html: () =>
+      cardShell(
+        'tasks',
+        'Tasks',
+        `<span class="chip" id="tc"></span>`,
+        `<form class="add" id="tf"><input type="text" placeholder="Add a task, press Enter" aria-label="New task"><button class="btn pri" aria-label="Add">${I.plus}</button></form>
+        <div class="row" style="margin-bottom:4px">${['all', 'open', 'done'].map((f) => `<button class="chip" data-f="${f}">${f}</button>`).join('')}<span style="flex:1"></span><button class="chip" id="cd">Clear</button></div><ul class="list" id="tl"></ul>`,
+        'tall'
+      ),
+    mount(c) {
+      const draw = () => {
+        const l = S.tasks
+          .filter((t) => S.filter === 'all' || (S.filter === 'done') === t.d)
+          .sort((a, b) => (b.p ? 1 : 0) - (a.p ? 1 : 0));
+        $('#tl', c).innerHTML = l.length
+          ? l.map((t) => taskItem(t, 1)).join('')
+          : `<li class="empty">${S.tasks.length ? 'Nothing here.' : 'All clear. Add your first task above.'}</li>`;
+        setChip($('#tc', c), S.tasks.filter((t) => !t.d).length + ' open');
+        $$('[data-f]', c).forEach((b) => b.classList.toggle('on', b.dataset.f === S.filter));
+      };
+      draw();
+
+      $('#tf', c).onsubmit = (e) => {
+        e.preventDefault();
+        const i = $('input', c);
+        if (!i.value.trim()) return;
+        newId = Date.now();
+        S.tasks.unshift({ id: newId, t: i.value.trim(), d: false });
+        i.value = '';
+        save();
+        draw();
+      };
+
+      $$('[data-f]', c).forEach((b) => {
+        b.onclick = () => {
+          S.filter = b.dataset.f;
+          save();
+          draw();
+        };
+      });
+
+      $('#cd', c).onclick = () => {
+        const n = S.tasks.filter((t) => t.d).length;
+        if (!n) {
+          toast('No completed tasks to clear');
+          return;
+        }
+        S.tasks = S.tasks.filter((t) => !t.d);
+        save();
+        draw();
+        toast(n + ' cleared');
+      };
+
+      $('#tl', c).onclick = (e) => {
+        const li = e.target.closest('[data-tid]');
+        if (!li) return;
+        const t = S.tasks.find((x) => x.id == li.dataset.tid);
+        if (!t) return;
+        if (e.target.closest('.x')) {
+          li.classList.add('out');
+          setTimeout(() => {
+            S.tasks = S.tasks.filter((x) => x !== t);
+            save();
+            draw();
+          }, 230);
+          return;
+        } else if (e.target.closest('.star')) {
+          t.p = !t.p;
+        } else if (e.target.classList.contains('cb')) {
+          t.d = !t.d;
+          if (t.d) burstEl(e.target);
+        } else {
+          return;
+        }
+        newId = 0;
+        save();
+        draw();
+      };
+
+      $('#tl', c).ondblclick = (e) => {
+        const s = e.target.closest('.t');
+        if (!s) return;
+        const t = S.tasks.find((x) => x.id == s.parentNode.dataset.tid);
+        if (!t) return;
+        const i = document.createElement('input');
+        i.type = 'text';
+        i.value = t.t;
+        s.replaceWith(i);
+        i.focus();
+        i.select();
+        let finished = false;
+        const done = () => {
+          if (finished) return;
+          finished = true;
+          if (i.value.trim()) t.t = i.value.trim();
+          save();
+          draw();
+        };
+        i.onblur = done;
+        i.onkeydown = (ev) => {
+          if (ev.key === 'Enter') done();
+          if (ev.key === 'Escape') {
+            i.value = t.t;
+            done();
+          }
+        };
+      };
+    },
+  };
+
+  /* ---------------- Pomodoro & Focus Studio ---------------- */
+  const PM = { focus: ['Focus', 1500], short: ['Short break', 300], long: ['Long break', 900] };
+  PM.focus[1] = (S.pomo.len || 25) * 60;
+  let pint;
+
+  const pLeft = () => (S.pomo.end ? Math.max(0, Math.round((S.pomo.end - Date.now()) / 1000)) : S.pomo.left);
+
+  const beep = () => {
+    try {
+      const a = new AudioContext();
+      const o = a.createOscillator();
+      const g = a.createGain();
+      o.connect(g);
+      g.connect(a.destination);
+      o.frequency.value = 660;
+      g.gain.setValueAtTime(0.15, a.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + 1);
+      o.start();
+      o.stop(a.currentTime + 1);
+      setTimeout(() => a.close().catch(() => {}), 1100);
+    } catch (e) {}
+  };
+
+  function pomoCheck() {
+    if (S.pomo.d !== today()) {
+      S.pomo.d = today();
+      S.pomo.done = 0;
+      S.pomo.min = 0;
+      save();
+    }
+    if (S.pomo.end && pLeft() <= 0) {
+      S.pomo.end = 0;
+      if (S.pomo.mode === 'focus') {
+        S.pomo.done++;
+        S.pomo.min = (S.pomo.min || 0) + Math.round(PM.focus[1] / 60);
+        S.hist = S.hist || {};
+        S.hist[today()] = (S.hist[today()] || 0) + 1;
+      }
+      beep();
+      burst(innerWidth / 2, innerHeight / 2, 60);
+      toast(
+        S.pomo.mode === 'focus'
+          ? 'Focus session complete. Take a break.'
+          : 'Break over. Ready when you are.'
+      );
+      S.pomo.mode = S.pomo.mode === 'focus' ? (S.pomo.done % 4 === 0 ? 'long' : 'short') : 'focus';
+      S.pomo.left = PM[S.pomo.mode][1];
+      save();
+    }
+  }
+  setInterval(pomoCheck, 400);
+
+  let snd = null;
+  let sndKind = 'off';
+
+  function stopSound() {
+    if (snd) {
+      try {
+        snd.src.stop();
+        snd.ctx.close();
+      } catch (e) {}
+      snd = null;
+    }
+    sndKind = 'off';
+  }
+
+  function playSound(k) {
+    stopSound();
+    if (k === 'off') return;
+    try {
+      const ctx = new AudioContext();
+      const len = ctx.sampleRate * 3;
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      let last = 0;
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        if (k === 'brown') {
+          last = (last + 0.02 * w) / 1.02;
+          d[i] = last * 3.2;
+        } else {
+          d[i] = w * 0.6;
+        }
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;
+      const g = ctx.createGain();
+      g.gain.value = k === 'white' ? 0.05 : k === 'rain' ? 0.14 : 0.25;
+      if (k === 'rain') {
+        const hp = ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.value = 900;
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = 7000;
+        src.connect(hp);
+        hp.connect(lp);
+        lp.connect(g);
+      } else {
+        src.connect(g);
+      }
+      g.connect(ctx.destination);
+      src.start();
+      snd = { ctx, src };
+      sndKind = k;
+    } catch (e) {
+      toast('Audio is not available here');
+    }
+  }
+
+  function openFocus() {
+    if ($('.focus')) return;
+    const o = document.createElement('div');
+    o.className = 'focus';
+    let dirty = false;
+    let statKey = '';
+
+    const fmt = (L) => String(Math.floor(L / 60)).padStart(2, '0') + ':' + String(L % 60).padStart(2, '0');
+    const cur = () => S.tasks.filter((t) => !t.d).sort((a, b) => (b.p ? 1 : 0) - (a.p ? 1 : 0));
+    const hist = () => (S.hist = S.hist || {});
+    const streakD = () => {
+      let n = 0;
+      let k = hist()[dkey(0)] ? 0 : 1;
+      while (hist()[dkey(k)]) {
+        n++;
+        k++;
+      }
+      return n;
+    };
+
+    o.innerHTML = `<div class="bgf"></div>
+      <header class="fh"><div class="brand">${LOGO}<span>Focus studio</span></div><div class="seg fmodes">${Object.entries(PM)
+        .map(([k, v]) => `<button class="chip" data-fm="${k}">${v[0]}</button>`)
+        .join('')}</div><span class="sp"></span><button class="chip" id="ffs">Full screen</button><button class="btn sm" id="fx">Exit · Esc</button></header>
+      <div class="fbody"><section class="fmain"><span class="eyebrow" id="fl"></span>
+        <div class="fring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="43" class="tick"/><circle cx="50" cy="50" r="48" stroke="var(--line)"/><circle id="fr" cx="50" cy="50" r="48" stroke="var(--acc)" stroke-linecap="round" stroke-dasharray="301.6"/></svg><div class="tm" id="ft"></div><div class="fsub" id="fs"></div></div>
+        <div class="tk" id="fk"></div>
+        <div class="row fctl"><button class="btn pri" id="fp"></button><button class="btn" id="frs">Reset</button><button class="btn" id="fsk">Skip</button></div><div class="cyc" id="fc"><i></i><i></i><i></i><i></i></div></section>
+      <aside class="fside"><div class="fcard"><div class="eyebrow">Up next</div><div id="fq"></div></div>
+        <div class="fcard"><div class="eyebrow">Today</div><div class="fstats" id="fst"></div><div class="wk" id="fwk"></div></div>
+        <div class="fcard"><div class="eyebrow">Ambience</div><div class="seg" id="fsn">${['off', 'rain', 'brown', 'white']
+          .map((k) => `<button class="chip" data-sn="${k}">${k === 'off' ? 'Silent' : k[0].toUpperCase() + k.slice(1)}</button>`)
+          .join('')}</div><div class="eyebrow" style="margin-top:16px">Focus length</div><div class="seg" id="fln">${[15, 25, 45, 60]
+          .map((m) => `<button class="chip" data-ln="${m}">${m} min</button>`)
+          .join('')}</div></div></aside></div>
+      <footer class="fhint">SPACE START / PAUSE · R RESET · S SKIP · ESC EXIT</footer>`;
+
+    document.body.appendChild(o);
+
+    const side = () => {
+      const l = cur().slice(0, 5);
+      $('#fq', o).innerHTML = l.length
+        ? l
+            .map(
+              (t, i) =>
+                `<label class="fq ${i ? '' : 'now'}" data-t="${t.id}"><input type="checkbox" class="cb" aria-label="Complete"><span>${esc(t.t)}</span>${i ? '' : '<em>NOW</em>'}</label>`
+            )
+            .join('')
+        : `<input type="text" id="fin" placeholder="What are you focusing on?" value="${esc(S.pomo.intent || '')}" style="margin-top:4px">`;
+      const fi = $('#fin', o);
+      if (fi) {
+        fi.oninput = () => {
+          S.pomo.intent = fi.value;
+          save();
+        };
+      }
+    };
+
+    const stats = () => {
+      const k = S.pomo.done + '|' + (S.pomo.min || 0);
+      if (k === statKey) return;
+      statKey = k;
+      const m = S.pomo.min || 0;
+      if (!hist()[dkey(0)] && S.pomo.done) hist()[dkey(0)] = S.pomo.done;
+      $('#fst', o).innerHTML = `<div><b>${S.pomo.done}</b><span>Sessions</span></div><div><b>${
+        m >= 60 ? Math.floor(m / 60) + 'h ' + (m % 60) + 'm' : m + 'm'
+      }</b><span>Focused</span></div><div><b>${streakD()}d</b><span>Streak</span></div>`;
+      const ds = [6, 5, 4, 3, 2, 1, 0].map((n) => ({
+        n: hist()[dkey(n)] || 0,
+        l: new Date(Date.now() - n * 864e5).toLocaleDateString('en-GB', { weekday: 'narrow' }),
+        t: n === 0,
+      }));
+      const mx = Math.max(1, ...ds.map((d) => d.n));
+      $('#fwk', o).innerHTML = ds
+        .map(
+          (d, i) =>
+            `<div class="${d.t ? 't' : ''}" title="${d.n} sessions"><i style="height:${Math.max(6, (d.n / mx) * 100)}%;animation-delay:${i * 50}ms"></i><span>${d.l}</span></div>`
+        )
+        .join('');
+    };
+
+    const d = () => {
+      const L = pLeft();
+      const T = PM[S.pomo.mode][1];
+      const md = S.pomo.mode;
+      $('#ft', o).textContent = fmt(L);
+      $('#fr', o).style.strokeDashoffset = 301.6 * (1 - L / T);
+      $('#fp', o).textContent = S.pomo.end ? 'Pause' : L < T ? 'Resume' : 'Start';
+      $('#fl', o).textContent = PM[md][0] + (S.pomo.end ? ' · running' : ' · ready');
+      $('#fs', o).textContent = md === 'focus' ? `Session ${(S.pomo.done % 4) + 1} of 4` : 'Recover';
+      const t = cur()[0];
+      const txt = t ? t.t : S.pomo.intent || 'One thing at a time.';
+      if ($('#fk', o).textContent !== txt) $('#fk', o).textContent = txt;
+      const n = S.pomo.done % 4 || (md === 'long' ? 4 : 0);
+      $$('#fc i', o).forEach((e, i) => e.classList.toggle('on', i < n));
+      $$('[data-fm]', o).forEach((b) => b.classList.toggle('on', b.dataset.fm === md));
+      $$('[data-sn]', o).forEach((b) => b.classList.toggle('on', b.dataset.sn === sndKind));
+      $$('[data-ln]', o).forEach((b) => b.classList.toggle('on', +b.dataset.ln * 60 === PM.focus[1]));
+      document.title = S.pomo.end ? fmt(L) + ' · Focus' : 'LaunchPad';
+      stats();
+    };
+
+    side();
+    d();
+    const iv = setInterval(d, 300);
+
+    const toggle = () => {
+      if (S.pomo.end) {
+        S.pomo.left = pLeft();
+        S.pomo.end = 0;
+      } else {
+        S.pomo.end = Date.now() + S.pomo.left * 1000;
+      }
+      save();
+      d();
+    };
+    const reset = () => {
+      S.pomo.end = 0;
+      S.pomo.left = PM[S.pomo.mode][1];
+      save();
+      d();
+    };
+    const skip = () => {
+      S.pomo.end = 0;
+      S.pomo.mode = S.pomo.mode === 'focus' ? 'short' : 'focus';
+      S.pomo.left = PM[S.pomo.mode][1];
+      save();
+      d();
+    };
+
+    const key = (e) => {
+      if (/INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+      if (e.key === ' ') {
+        e.preventDefault();
+        toggle();
+      } else if (e.key === 'r' || e.key === 'R') reset();
+      else if (e.key === 's' || e.key === 'S') skip();
+    };
+    const keyup = (e) => {
+      if (e.key === ' ' && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) e.preventDefault();
+    };
+    document.addEventListener('keydown', key);
+    document.addEventListener('keyup', keyup);
+
+    const close = () => {
+      if (o.dataset.closing) return;
+      o.dataset.closing = '1';
+      clearInterval(iv);
+      document.removeEventListener('keydown', key);
+      document.removeEventListener('keyup', keyup);
+      stopSound();
+      document.title = 'LaunchPad';
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      o.style.transition = 'opacity .3s';
+      o.style.opacity = 0;
+      setTimeout(() => {
+        o.remove();
+        if (dirty && $('#grid')) buildGrid();
+      }, 300);
+    };
+
+    $('#fp', o).onclick = toggle;
+    $('#frs', o).onclick = reset;
+    $('#fsk', o).onclick = skip;
+    $('#fx', o).onclick = close;
+    o._c = close;
+    $('#ffs', o).onclick = () => {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen().catch(() => toast('Full screen is blocked here'));
+    };
+
+    $$('[data-fm]', o).forEach((b) => {
+      b.onclick = () => {
+        S.pomo.mode = b.dataset.fm;
+        S.pomo.end = 0;
+        S.pomo.left = PM[S.pomo.mode][1];
+        save();
+        d();
+      };
+    });
+
+    $$('[data-sn]', o).forEach((b) => {
+      b.onclick = () => {
+        playSound(b.dataset.sn);
+        d();
+      };
+    });
+
+    $$('[data-ln]', o).forEach((b) => {
+      b.onclick = () => {
+        S.pomo.len = +b.dataset.ln;
+        PM.focus[1] = S.pomo.len * 60;
+        if (S.pomo.mode === 'focus' && !S.pomo.end) S.pomo.left = PM.focus[1];
+        save();
+        d();
+      };
+    });
+
+    $('#fq', o).onchange = (e) => {
+      const l = e.target.closest('[data-t]');
+      if (!l) return;
+      const t = S.tasks.find((x) => x.id == l.dataset.t);
+      if (!t) return;
+      t.d = true;
+      dirty = true;
+      burstEl(e.target, 18);
+      save();
+      setTimeout(() => {
+        side();
+        d();
+      }, 350);
+    };
+  }
+
+  W.pomodoro = {
+    html: () =>
+      cardShell(
+        'pomodoro',
+        'Focus timer',
+        `<span class="chip" id="pc"></span>`,
+        `<div class="pm"><div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" stroke="var(--line)"/><circle id="pr" cx="50" cy="50" r="46" stroke="var(--acc)" stroke-linecap="round" stroke-dasharray="289"/></svg><div class="tm" id="pt"></div></div>
+        <div class="pctl"><div class="seg">${Object.entries(PM)
+          .map(([k, v]) => `<button class="chip" data-m="${k}">${v[0]}</button>`)
+          .join('')}</div><div class="row"><button class="btn pri sm" id="pp" style="min-width:76px;justify-content:center"></button><button class="btn sm" id="px">Reset</button></div><button class="chip" id="pfs" style="align-self:flex-start">Full screen</button></div></div>`
+      ),
+    mount(c) {
+      const draw = () => {
+        const L = pLeft();
+        const T = PM[S.pomo.mode][1];
+        const pt = $('#pt', c);
+        if (!pt) return;
+        pt.textContent = String(Math.floor(L / 60)).padStart(2, '0') + ':' + String(L % 60).padStart(2, '0');
+        $('#pr', c).style.strokeDashoffset = 289 * (1 - L / T);
+        $('#pp', c).textContent = S.pomo.end ? 'Pause' : 'Start';
+        $$('[data-m]', c).forEach((b) => b.classList.toggle('on', b.dataset.m === S.pomo.mode));
+        $('#pc', c).textContent = S.pomo.done + ' done today';
+        document.title = S.pomo.end ? `${pt.textContent} · LaunchPad` : 'LaunchPad';
+      };
+      if (S.pomo.d !== today()) {
+        S.pomo.d = today();
+        S.pomo.done = 0;
+        S.pomo.min = 0;
+      }
+      draw();
+      pint = setInterval(draw, 500);
+      this.stop = () => {
+        clearInterval(pint);
+        document.title = 'LaunchPad';
+      };
+      $('#pp', c).onclick = () => {
+        if (S.pomo.end) {
+          S.pomo.left = pLeft();
+          S.pomo.end = 0;
+        } else {
+          S.pomo.end = Date.now() + S.pomo.left * 1000;
+        }
+        save();
+        draw();
+      };
+      $('#pfs', c).onclick = openFocus;
+      $('#px', c).onclick = () => {
+        S.pomo.end = 0;
+        S.pomo.left = PM[S.pomo.mode][1];
+        save();
+        draw();
+      };
+      $$('[data-m]', c).forEach((b) => {
+        b.onclick = () => {
+          S.pomo.mode = b.dataset.m;
+          S.pomo.end = 0;
+          S.pomo.left = PM[b.dataset.m][1];
+          save();
+          draw();
+        };
+      });
+    },
+  };
+
+  /* ---------------- Notes ---------------- */
+  W.notes = {
+    html: () =>
+      cardShell(
+        'notes',
+        'Notes',
+        `<span class="chip" id="wc"></span>`,
+        `<textarea aria-label="Notes" placeholder="Write your thoughts…">${esc(S.notes)}</textarea>`,
+        'notes'
+      ),
+    mount(c) {
+      const t = $('textarea', c);
+      const n = () => {
+        $('#wc', c).textContent = (t.value.trim() ? t.value.trim().split(/\s+/).length : 0) + ' words';
+      };
+      n();
+      let tm;
+      t.oninput = () => {
+        S.notes = t.value;
+        save();
+        $('#wc', c).textContent = 'Saved ✓';
+        clearTimeout(tm);
+        tm = setTimeout(n, 1200);
+      };
+    },
+  };
+
+  /* ---------------- Calendar ---------------- */
+  let cm = new Date();
+  let cs = new Date();
+  W.calendar = {
+    html: () =>
+      cardShell(
+        'calendar',
+        'Calendar',
+        `<b class="cmn" id="cmn"></b><button class="ibtn" data-p aria-label="Previous month">${I.left}</button><button class="ibtn" data-n aria-label="Next month">${I.right}</button>`,
+        `<div class="cal" id="cg"></div>`
+      ),
+    mount(c) {
+      const draw = () => {
+        const y = cm.getFullYear();
+        const m = cm.getMonth();
+        $('#cmn', c).textContent = cm.toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
+        const firstDay = new Date(y, m, 1);
+        const off = (firstDay.getDay() + 6) % 7;
+        const dim = new Date(y, m + 1, 0).getDate();
+        const pd = new Date(y, m, 0).getDate();
+        let h = 'MTWTFSS'.split('').map((d) => `<b>${d}</b>`).join('');
+        for (let i = 0; i < 42; i++) {
+          const d = i - off + 1;
+          let dt;
+          let o = '';
+          if (d < 1) {
+            dt = new Date(y, m - 1, pd + d);
+            o = 'o';
+          } else if (d > dim) {
+            dt = new Date(y, m + 1, d - dim);
+            o = 'o';
+          } else {
+            dt = new Date(y, m, d);
+          }
+          const now = new Date();
+          const isT = dt.toDateString() === now.toDateString();
+          const isS = dt.toDateString() === cs.toDateString();
+          h += `<button class="${o} ${isT ? 'today' : ''} ${isS ? 'sel' : ''}" data-d="${dt.toISOString()}" aria-label="${dt.toDateString()}">${dt.getDate()}</button>`;
+        }
+        const cg = $('#cg', c);
+        cg.innerHTML = h;
+        cg.classList.remove('f1');
+        void cg.offsetWidth;
+        cg.classList.add('f1');
+      };
+      draw();
+      $('[data-p]', c).onclick = () => {
+        cm = new Date(cm.getFullYear(), cm.getMonth() - 1, 1);
+        draw();
+      };
+      $('[data-n]', c).onclick = () => {
+        cm = new Date(cm.getFullYear(), cm.getMonth() + 1, 1);
+        draw();
+      };
+      $('#cmn', c).onclick = () => {
+        cm = new Date();
+        cs = new Date();
+        draw();
+      };
+      $('#cmn', c).style.cursor = 'pointer';
+      $('#cmn', c).title = 'Back to today';
+      $('#cg', c).onclick = (e) => {
+        const b = e.target.closest('[data-d]');
+        if (!b) return;
+        cs = new Date(b.dataset.d);
+        if (b.classList.contains('o')) cm = new Date(cs.getFullYear(), cs.getMonth(), 1);
+        draw();
+      };
+    },
+  };
+
+  /* ---------------- Quote ---------------- */
+  W.quote = {
+    html: () => {
+      if (S.qi == null || S.qd !== today()) {
+        const d = new Date();
+        S.qi = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5) % QUOTES.length;
+        S.qd = today();
+        save();
+      }
+      const q = QUOTES[S.qi % QUOTES.length];
+      return cardShell(
+        'quote',
+        'Daily quote',
+        `<button class="ibtn" data-q aria-label="Next quote">${I.ref}</button>`,
+        `<p class="quote" id="qt">“${esc(q[0])}”</p><div class="mute mono" id="qa" style="font-size:12px;margin-top:14px">— ${esc(q[1])}</div>`
+      );
+    },
+    mount(c) {
+      $('[data-q]', c).onclick = () => {
+        S.qi = (S.qi + 1) % QUOTES.length;
+        save();
+        const q = QUOTES[S.qi];
+        const qt = $('#qt', c);
+        qt.textContent = `“${q[0]}”`;
+        qt.classList.remove('sw');
+        void qt.offsetWidth;
+        qt.classList.add('sw');
+        $('#qa', c).textContent = '— ' + q[1];
+      };
+    },
+  };
+
+  /* ---------------- Daily Goals ---------------- */
+  W.goals = {
+    html: () => {
+      if (S.goals.d !== today()) {
+        S.goals = { d: today(), items: S.goals.items.filter((g) => !g.d).map((g) => ({ ...g })) };
+      }
+      return cardShell(
+        'goals',
+        'Daily goals',
+        `<span class="chip" id="gc"></span>`,
+        `<div class="bar"><i id="gb"></i></div><form class="add" id="gf"><input type="text" placeholder="Add a goal for today" aria-label="New goal"><button class="btn pri" aria-label="Add">${I.plus}</button></form><ul class="list" id="gl"></ul>`
+      );
+    },
+    mount(c) {
+      const draw = () => {
+        const L = S.goals.items;
+        const n = L.filter((g) => g.d).length;
+        $('#gl', c).innerHTML = L.length
+          ? L.map((g) => taskItem(g, 0)).join('')
+          : '<li class="empty">Pick one to three things that would make today a win.</li>';
+        setChip($('#gc', c), `${n}/${L.length}`);
+        $('#gb', c).style.width = (L.length ? (n / L.length) * 100 : 0) + '%';
+      };
+      draw();
+
+      $('#gf', c).onsubmit = (e) => {
+        e.preventDefault();
+        const i = $('input', c);
+        if (!i.value.trim()) return;
+        newId = Date.now();
+        S.goals.items.push({ id: newId, t: i.value.trim(), d: false });
+        i.value = '';
+        save();
+        draw();
+      };
+
+      $('#gl', c).onclick = (e) => {
+        const li = e.target.closest('[data-tid]');
+        if (!li) return;
+        const g = S.goals.items.find((x) => x.id == li.dataset.tid);
+        if (!g) return;
+        if (e.target.closest('.x')) {
+          li.classList.add('out');
+          setTimeout(() => {
+            S.goals.items = S.goals.items.filter((x) => x !== g);
+            save();
+            draw();
+          }, 230);
+          return;
+        } else if (e.target.classList.contains('cb')) {
+          g.d = !g.d;
+          if (g.d) {
+            burstEl(e.target);
+            if (S.goals.items.length && S.goals.items.every((x) => x.d)) {
+              burstEl(c, 46);
+              toast('All goals done. Nice work.');
+            }
+          }
+        } else {
+          return;
+        }
+        newId = 0;
+        save();
+        draw();
+      };
+    },
+  };
+
+  /* ---------------- Developer Stats ---------------- */
+  W.dev = {
+    html: () =>
+      cardShell(
+        'dev',
+        'Developer stats',
+        `${S.gh ? `<a class="chip" target="_blank" rel="noopener" href="https://github.com/${esc(S.gh)}">@${esc(S.gh)}</a>` : ''}${S.gh || S.lc ? `<button class="ibtn" data-ref aria-label="Refresh developer stats" title="Refresh">${I.ref}</button>` : ''}`,
+        S.gh || S.lc
+          ? `<div id="db" class="mute">Fetching public stats…</div>`
+          : `<div class="empty">Add your GitHub or LeetCode username in Settings to see live stats here.<br><br><button class="btn sm" data-open-set>Open settings</button></div>`
+      ),
+    mount(c) {
+      const o = $('[data-open-set]', c);
+      if (o) o.onclick = openSettings;
+      const b = $('#db', c);
+      if (!b) return;
+
+      const load = async (force = false) => {
+        const refBtn = $('[data-ref]', c);
+        const cacheKey = `lp_dev_${S.gh}_${S.lc}`;
+        if (!force) {
+          const cached = getCache(cacheKey, 15 * 60 * 1000);
+          if (cached) {
+            b.className = '';
+            b.innerHTML = cached;
+            return;
+          }
+        }
+        refBtn?.classList.add('spin');
+        let h = '';
+        if (S.gh) {
+          try {
+            const [u, ev] = await Promise.all([
+              fetch('https://api.github.com/users/' + encodeURIComponent(S.gh)).then((r) => {
+                if (!r.ok) throw new Error('GitHub error');
+                return r.json();
+              }),
+              fetch(`https://api.github.com/users/${encodeURIComponent(S.gh)}/events/public?per_page=100`).then((r) =>
+                r.ok ? r.json() : []
+              ),
+            ]);
+            const days = [...Array(14)].map((_, i) => {
+              const d = dkey(13 - i);
+              return ev.filter((e) => e.created_at.slice(0, 10) === d).length;
+            });
+            const mx = Math.max(1, ...days);
+            h += `<div class="stat" style="margin:0 0 6px"><div><span class="eyebrow">Repos</span><b>${u.public_repos}</b></div><div><span class="eyebrow">Followers</span><b>${u.followers}</b></div><div><span class="eyebrow">Events 14d</span><b>${days.reduce((a, x) => a + x, 0)}</b></div></div><div class="spark" title="GitHub public events, last 14 days">${days
+              .map((d, k) => `<i style="--k:${k};height:${Math.max(4, (d / mx) * 100)}%"></i>`)
+              .join('')}</div>`;
+          } catch (e) {
+            h += `<p class="mute" style="font-size:14px">GitHub stats unavailable for “${esc(S.gh)}”. Check the username or try later.</p>`;
+          }
+        }
+        if (S.lc) {
+          try {
+            const r = await fetch('https://leetcode-stats-api.herokuapp.com/' + encodeURIComponent(S.lc)).then((res) =>
+              res.json()
+            );
+            if (r.status !== 'success') throw new Error('LeetCode error');
+            h += `<div class="stat" style="margin-top:10px"><div><span class="eyebrow">Solved</span><b>${r.totalSolved}</b></div><div><span class="eyebrow">Easy/Med/Hard</span><b style="font-size:14px;padding-top:3px">${r.easySolved}/${r.mediumSolved}/${r.hardSolved}</b></div><div><span class="eyebrow">Rank</span><b style="font-size:14px;padding-top:3px">${(r.ranking || 0).toLocaleString()}</b></div></div>`;
+          } catch (e) {
+            h += `<p class="mute" style="font-size:14px;margin-top:10px">LeetCode stats unavailable. <a style="color:var(--acc)" target="_blank" rel="noopener" href="https://leetcode.com/u/${esc(S.lc)}">Open profile</a></p>`;
+          }
+        }
+        b.className = '';
+        b.innerHTML = h;
+        setCache(cacheKey, h);
+        refBtn?.classList.remove('spin');
+      };
+
+      load(false);
+      $('[data-ref]', c)?.addEventListener('click', () => load(true));
+    },
+  };
+
+  /* ---------------- Habits ---------------- */
+  const streak = (h) => {
+    let n = 0;
+    let o = h.days[dkey(0)] ? 0 : 1;
+    while (h.days[dkey(o)]) {
+      n++;
+      o++;
+    }
+    return n;
+  };
+
+  W.habits = {
+    html: () =>
+      cardShell(
+        'habits',
+        'Habits',
+        `<span class="chip">last 7 days</span>`,
+        `<form class="add" id="hf"><input type="text" placeholder="New habit, e.g. Read 20 pages" aria-label="New habit"><button class="btn pri" aria-label="Add">${I.plus}</button></form><div id="hl"></div>`
+      ),
+    mount(c) {
+      const draw = () => {
+        $('#hl', c).innerHTML = S.habits.length
+          ? S.habits
+              .map(
+                (h) =>
+                  `<div class="hab" data-h="${h.id}"><span class="hn">${esc(h.n)}</span><div class="dots">${[6, 5, 4, 3, 2, 1, 0]
+                    .map(
+                      (o) =>
+                        `<button class="${h.days[dkey(o)] ? 'on' : ''} ${o === 0 ? 'td' : ''}" data-o="${o}" aria-label="${dkey(o)}" aria-pressed="${!!h.days[dkey(o)]}"></button>`
+                    )
+                    .join('')}</div><span class="st2">${streak(h)}d</span><button class="ibtn x" data-del aria-label="Delete habit" style="width:28px;height:28px">${I.x}</button></div>`
+              )
+              .join('')
+          : '<div class="empty">Tiny daily habits compound. Add your first.</div>';
+      };
+      draw();
+      $('#hf', c).onsubmit = (e) => {
+        e.preventDefault();
+        const i = $('input', c);
+        if (!i.value.trim()) return;
+        S.habits.push({ id: Date.now(), n: i.value.trim(), days: {} });
+        i.value = '';
+        save();
+        draw();
+      };
+      $('#hl', c).onclick = (e) => {
+        const r = e.target.closest('[data-h]');
+        if (!r) return;
+        const h = S.habits.find((x) => x.id == r.dataset.h);
+        if (!h) return;
+        if (e.target.closest('[data-del]')) {
+          S.habits = S.habits.filter((x) => x !== h);
+        } else if (e.target.dataset.o !== undefined) {
+          const k = dkey(+e.target.dataset.o);
+          if (h.days[k]) delete h.days[k];
+          else {
+            h.days[k] = 1;
+            burstEl(e.target, 10);
+          }
+        } else {
+          return;
+        }
+        save();
+        draw();
+      };
+    },
+  };
+
+  /* ---------------- Quick Apps Dock ---------------- */
+  let appEdit = false;
+
+  function renderApps() {
+    const el = $('#apps');
+    if (!el) return;
+    el.className = 'dock' + (appEdit ? ' edit' : '');
+    const fav = (u) => {
+      try {
+        return 'https://www.google.com/s2/favicons?sz=64&domain=' + encodeURIComponent(new URL(u).hostname);
+      } catch (e) {
+        return '';
+      }
+    };
+
+    el.innerHTML = `<div class="sc">${S.apps
+      .map(
+        (a, i) =>
+          `<a class="dk" data-l="${esc(a[0])}" data-initial="${esc((a[0][0] || '?').toUpperCase())}" href="${esc(a[1])}" target="_blank" rel="noopener"><img src="${fav(a[1])}" alt=""><button class="x" data-rm="${i}" aria-label="Remove ${esc(a[0])}">${I.x}</button></a>`
+      )
+      .join('')}</div><span class="dsep"></span><button class="dk ctl" id="aa" data-l="Add app">${I.plus.replace(
+      '<svg',
+      '<svg width="20" height="20" style="stroke:currentColor;fill:none;stroke-width:1.7"'
+    )}</button><button class="dk ctl" id="ae" data-l="${appEdit ? 'Done' : 'Edit apps'}" style="font-size:13px">${
+      appEdit
+        ? '✓'
+        : I.edit.replace('<svg', '<svg width="18" height="18" style="stroke:currentColor;fill:none;stroke-width:1.7"')
+    }</button>`;
+
+    $$('.dk img', el).forEach((img) => {
+      img.addEventListener('error', () => {
+        const ch = img.closest('.dk')?.dataset.initial || '?';
+        img.replaceWith(document.createTextNode(ch));
+      });
+    });
+
+    $('#ae', el).onclick = () => {
+      appEdit = !appEdit;
+      renderApps();
+    };
+
+    $$('[data-rm]', el).forEach((b) => {
+      b.onclick = (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        S.apps.splice(+b.dataset.rm, 1);
+        save();
+        renderApps();
+      };
+    });
+
+    const items = $$('.dk', el);
+    el.onmousemove = (e) => {
+      if (matchMedia('(hover:none)').matches) return;
+      const mx = e.clientX - el.getBoundingClientRect().left;
+      const sc = items.map((it) => {
+        const d = mx - (it.offsetLeft + it.offsetWidth / 2);
+        return 1 + 0.42 * Math.exp(-(d * d) / (2 * 58 * 58));
+      });
+      const ex = sc.map((v) => 48 * (v - 1));
+      const E = ex.reduce((x, y) => x + y, 0);
+      let acc = 0;
+      items.forEach((it, i) => {
+        it.style.setProperty('--s', sc[i].toFixed(3));
+        it.style.setProperty('--tx', (acc + ex[i] / 2 - E / 2).toFixed(1) + 'px');
+        acc += ex[i];
+      });
+    };
+    el.onmouseleave = () => {
+      items.forEach((it) => {
+        it.style.setProperty('--s', 1);
+        it.style.setProperty('--tx', '0px');
+      });
+    };
+
+    $('#aa', el).onclick = () =>
+      modal(
+        `<h2>Add a quick app</h2><label class="f" style="margin-top:16px"><span class="eyebrow">Name</span><input type="text" id="an" placeholder="Figma"></label><label class="f"><span class="eyebrow">URL</span><input type="text" id="au" placeholder="figma.com"></label><div class="row" style="justify-content:flex-end"><button class="btn" data-close>Cancel</button><button class="btn pri" id="as">Add</button></div>`,
+        (m) => {
+          const go = () => {
+            const n = $('#an', m).value.trim();
+            let u = $('#au', m).value.trim();
+            if (!n || !u) return toast('Add a name and a URL');
+            if (!/^https?:\/\//i.test(u)) u = 'https://' + u;
+            try {
+              const parsed = new URL(u);
+              if (!['http:', 'https:'].includes(parsed.protocol)) throw 0;
+            } catch (e) {
+              return toast('That URL looks off');
+            }
+            S.apps.push([n, u]);
+            save();
+            closeModal();
+            renderApps();
+          };
+          $('#as', m).onclick = go;
+          m.onkeydown = (e) => {
+            if (e.key === 'Enter') go();
+          };
+          $('#an', m).focus();
+        }
+      );
+  }
+
+  /* ---------------- Modal + Settings ---------------- */
+  const closeModal = () => $('#modal')?.remove();
+
+  function modal(html, wire) {
+    closeModal();
+    const s = document.createElement('div');
+    s.className = 'scrim c';
+    s.id = 'modal';
+    s.innerHTML = `<div class="modal" role="dialog" aria-modal="true">${html}</div>`;
+    document.body.appendChild(s);
+    s.onclick = (e) => {
+      if (e.target === s || e.target.closest('[data-close]')) closeModal();
+    };
+    wire && wire($('.modal', s));
+  }
+
+  function openSettings() {
+    closeModal();
+    const s = document.createElement('div');
+    s.className = 'scrim';
+    s.id = 'modal';
+
+    const draw = () => {
+      s.innerHTML = `<aside class="drawer" role="dialog" aria-label="Settings"><div class="row" style="justify-content:space-between"><h2>Settings</h2><button class="ibtn" data-close aria-label="Close">${I.x}</button></div>
+        <div class="sec eyebrow">Profile</div>
+        <label class="f"><span class="eyebrow">Name</span><input type="text" id="sn" value="${esc(S.name)}" placeholder="Developer"></label>
+        <label class="f"><span class="eyebrow">GitHub username</span><input type="text" id="sg" value="${esc(S.gh)}" placeholder="octocat"></label>
+        <label class="f"><span class="eyebrow">LeetCode username</span><input type="text" id="sl" value="${esc(S.lc)}" placeholder="optional"></label>
+        <div class="sec eyebrow">Weather</div>
+        <div class="row" style="justify-content:space-between;margin-bottom:14px">
+          <span>Location: <strong>${esc(S.city.n)}${S.city.country ? ', ' + esc(S.city.country) : ''}</strong></span>
+          <button class="btn sm" id="scity">Search city</button>
+        </div>
+        <label class="f"><span class="eyebrow">OpenWeatherMap API key</span><input type="text" id="sowm" value="${esc(S.owmKey || DEFAULT_OWM_KEY)}" placeholder="${DEFAULT_OWM_KEY}" autocomplete="off"></label>
+        <div class="sec eyebrow">Appearance</div>${themeHTML()}
+        <div class="sec eyebrow">Widgets · drag to reorder</div>${widgetsHTML()}
+        <div class="sec eyebrow">Your data</div><div class="row" style="flex-wrap:wrap"><button class="btn sm" id="ex">Export backup</button><button class="btn sm" id="im">Import backup</button><button class="btn sm" id="rs" style="color:#ff6b6b">Reset everything</button></div>
+        <div class="row" style="justify-content:flex-end;margin-top:28px"><button class="btn pri" data-close>Done</button></div></aside>`;
+
+      const sv = () => {
+        S.name = $('#sn', s).value.trim();
+        S.gh = $('#sg', s).value.trim().replace(/^@/, '');
+        S.lc = $('#sl', s).value.trim();
+        S.owmKey = $('#sowm', s).value.trim() || DEFAULT_OWM_KEY;
+        save();
+      };
+      ['sn', 'sg', 'sl', 'sowm'].forEach((i) => {
+        $('#' + i, s).oninput = sv;
+      });
+      $('#scity', s).onclick = () => {
+        sv();
+        openCitySearch(() => renderDash());
+      };
+      wireTheme(s, () => {
+        sv();
+        draw();
+      });
+      wireWidgets(s, (toggleOnly) => {
+        if (!toggleOnly) draw();
+      });
+
+      $('#ex', s).onclick = () => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' }));
+        a.download = 'launchpad-backup.json';
+        a.click();
+        toast('Backup exported');
+      };
+
+      $('#im', s).onclick = () =>
+        modal(
+          `<h2>Import backup</h2><p class="mute" style="margin:10px 0">Paste the contents of a backup file. This replaces your current data.</p><textarea id="ip" rows="6" style="font:12px var(--m)"></textarea><div class="row" style="justify-content:flex-end;margin-top:14px"><button class="btn" data-close>Cancel</button><button class="btn pri" id="ig">Import</button></div>`,
+          (m) => {
+            $('#ig', m).onclick = () => {
+              try {
+                S = { ...DEF, ...JSON.parse($('#ip', m).value) };
+                save();
+                location.reload();
+              } catch (e) {
+                toast('That is not a valid backup');
+              }
+            };
+          }
+        );
+
+      $('#rs', s).onclick = () =>
+        modal(
+          `<h2>Reset LaunchPad?</h2><p class="mute" style="margin:10px 0 20px">Tasks, notes, goals and settings will be erased from this browser.</p><div class="row" style="justify-content:flex-end"><button class="btn" data-close>Keep my data</button><button class="btn pri" id="rr">Erase and restart</button></div>`,
+          (m) => {
+            $('#rr', m).onclick = () => {
+              localStorage.removeItem(KEY);
+              location.reload();
+            };
+          }
+        );
+    };
+
+    draw();
+    document.body.appendChild(s);
+    s.onclick = (e) => {
+      if (e.target === s || e.target.closest('[data-close]')) {
         closeModal();
-      });
-
-      els.cancelBtn?.addEventListener('click', closeModal);
-      els.closeBtn?.addEventListener('click', closeModal);
-
-      // Close on backdrop click
-      els.modal?.addEventListener('click', (e) => {
-        if (e.target === els.modal) closeModal();
-      });
-    },
-
-    /** Expose render for settings updates */
-    render,
-  };
-})();
-
-
-/* =========================================================================
- * 9. NEWS MODULE
- * Lazy-loaded tech news from GNews API with caching
- * ========================================================================= */
-
-const News = (() => {
-  const API_KEY = '2e93467a8694c2a2b82e1a6b560bd053';
-  const CACHE_KEY = 'launchpad_news';
-  const CACHE_TTL = 30 * 60 * 1000; // 30 minutes
-
-  const FALLBACK_NEWS = [
-    { title: 'AI Revolution: Large Language Models Transform Software Development', url: 'https://news.ycombinator.com' },
-    { title: 'JavaScript Frameworks 2025: The State of the Ecosystem', url: 'https://dev.to' },
-    { title: 'WebAssembly Gains Momentum in Server-Side Applications', url: 'https://techcrunch.com' },
-    { title: 'Cybersecurity: Zero-Trust Architecture Becomes Standard', url: 'https://thehackernews.com' },
-    { title: 'Quantum Computing: New Breakthroughs in Error Correction', url: 'https://www.theverge.com' },
-  ];
-
-  let fetched = false;
-  const els = {};
-
-  const cacheDOM = () => {
-    els.list = document.getElementById('news-list');
-    els.widget = document.getElementById('widget-news');
-  };
-
-  /**
-   * Show skeleton loading items
-   */
-  const showSkeleton = () => {
-    if (!els.list) return;
-    els.list.innerHTML = '';
-    for (let i = 0; i < 3; i++) {
-      const li = document.createElement('li');
-      li.className = 'skeleton';
-      li.innerHTML = '<div class="skeleton-line"></div>';
-      els.list.appendChild(li);
-    }
-  };
-
-  /**
-   * Render news articles into the list
-   * @param {Array} articles - Array of { title, url }
-   */
-  const render = (articles) => {
-    if (!els.list) return;
-    els.list.innerHTML = '';
-
-    articles.forEach((article) => {
-      const li = document.createElement('li');
-      const a = document.createElement('a');
-      a.href = article.url;
-      a.target = '_blank';
-      a.rel = 'noopener noreferrer';
-      a.textContent = article.title;
-      li.appendChild(a);
-      els.list.appendChild(li);
-    });
-  };
-
-  /**
-   * Show fallback news on error
-   */
-  const showError = () => {
-    render(FALLBACK_NEWS);
-  };
-
-  /**
-   * Fetch tech news from the GNews API
-   */
-  const fetchNews = async () => {
-    if (fetched) return;
-    fetched = true;
-
-    // Check cache first
-    const cached = getCache(CACHE_KEY, CACHE_TTL);
-    if (cached) {
-      render(cached);
-      return;
-    }
-
-    showSkeleton();
-
-    try {
-      const url = `https://gnews.io/api/v4/top-headlines?topic=technology&lang=en&country=us&max=5&apikey=${API_KEY}`;
-      const data = await safeFetch(url);
-
-      if (data.articles && data.articles.length > 0) {
-        const articles = data.articles.map((a) => ({ title: a.title, url: a.url }));
-        setCache(CACHE_KEY, articles);
-        render(articles);
-      } else {
-        throw new Error('No articles found');
+        renderDash();
       }
-    } catch (e) {
-      console.warn('News fetch failed, using fallback:', e.message);
-      showError();
-    }
-  };
-
-  return {
-    /**
-     * Initialize the news module with lazy loading via IntersectionObserver
-     */
-    init() {
-      cacheDOM();
-      fetched = false;
-
-      const target = els.widget || els.list?.closest('[data-widget]');
-      if (!target) {
-        // No widget wrapper found — fetch immediately
-        fetchNews();
-        return;
-      }
-
-      const observer = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting) {
-              fetchNews();
-              observer.unobserve(target);
-            }
-          });
-        },
-        { threshold: 0.1 }
-      );
-      observer.observe(target);
-    },
-  };
-})();
-
-
-/* =========================================================================
- * 10. POMODORO MODULE
- * Focus timer with work/break cycles and SVG progress ring
- * ========================================================================= */
-
-const Pomodoro = (() => {
-  let WORK = 25 * 60; // 25 minutes
-  let BREAK = 5 * 60; // 5 minutes
-  const CIRCUMFERENCE = 2 * Math.PI * 54; // ~339.292
-
-  let timeLeft = WORK;
-  let isRunning = false;
-  let isWork = true;
-  let sessions = 0;
-  let intervalId = null;
-
-  const els = {};
-
-  const cacheDOM = () => {
-    els.time = document.getElementById('pomodoro-time');
-    els.label = document.getElementById('pomodoro-label');
-    els.progress = document.getElementById('pomodoro-progress');
-    els.startBtn = document.getElementById('pomo-start');
-    els.pauseBtn = document.getElementById('pomo-pause');
-    els.resetBtn = document.getElementById('pomo-reset');
-    els.sessions = document.getElementById('pomo-sessions');
-  };
-
-  /**
-   * Update the pomodoro display (timer text + SVG progress ring)
-   */
-  const updateDisplay = () => {
-    const mins = String(Math.floor(timeLeft / 60)).padStart(2, '0');
-    const secs = String(timeLeft % 60).padStart(2, '0');
-
-    if (els.time) els.time.textContent = `${mins}:${secs}`;
-
-    // SVG stroke-dashoffset for progress ring
-    if (els.progress) {
-      const total = isWork ? WORK : BREAK;
-      const elapsed = total - timeLeft;
-      const offset = CIRCUMFERENCE - (elapsed / total) * CIRCUMFERENCE;
-      els.progress.style.strokeDashoffset = offset;
-    }
-
-    if (els.label) els.label.textContent = isWork ? 'Focus' : 'Break';
-    if (els.sessions) els.sessions.textContent = `Sessions: ${sessions}`;
-  };
-
-  /**
-   * Handle each timer tick
-   */
-  const tick = () => {
-    timeLeft--;
-    updateDisplay();
-
-    if (timeLeft <= 0) {
-      // Switch modes
-      if (isWork) {
-        sessions++;
-      }
-      isWork = !isWork;
-      timeLeft = isWork ? WORK : BREAK;
-      updateDisplay();
-      // Auto-start next session
-      // (interval is already running)
-    }
-  };
-
-  return {
-    /**
-     * Initialize the pomodoro timer
-     */
-    init() {
-      // Clean up previous
-      if (intervalId) {
-        clearInterval(intervalId);
-        intervalId = null;
-      }
-
-      cacheDOM();
-
-      const config = UserConfig.current();
-      if (config.pomodoro && config.pomodoro.focus) {
-        WORK = config.pomodoro.focus * 60;
-      }
-      if (config.pomodoro && config.pomodoro.break) {
-        BREAK = config.pomodoro.break * 60;
-      }
-
-      timeLeft = WORK;
-      isRunning = false;
-      isWork = true;
-      updateDisplay();
-
-      // Bind controls
-      els.startBtn?.addEventListener('click', () => this.start());
-      els.pauseBtn?.addEventListener('click', () => this.pause());
-      els.resetBtn?.addEventListener('click', () => this.reset());
-    },
-
-    /**
-     * Start the pomodoro timer
-     */
-    start() {
-      if (isRunning) return;
-      isRunning = true;
-
-      if (els.startBtn) els.startBtn.style.display = 'none';
-      if (els.pauseBtn) els.pauseBtn.style.display = '';
-
-      intervalId = setInterval(tick, 1000);
-    },
-
-    /**
-     * Pause the pomodoro timer
-     */
-    pause() {
-      if (!isRunning) return;
-      isRunning = false;
-
-      clearInterval(intervalId);
-      intervalId = null;
-
-      if (els.startBtn) els.startBtn.style.display = '';
-      if (els.pauseBtn) els.pauseBtn.style.display = 'none';
-    },
-
-    /**
-     * Reset the pomodoro timer to work mode
-     */
-    reset() {
-      this.pause();
-      timeLeft = WORK;
-      isWork = true;
-      updateDisplay();
-    },
-  };
-})();
-
-
-/* =========================================================================
- * 11. GITHUB MODULE
- * Displays a GitHub contribution grid (last 16 weeks)
- * ========================================================================= */
-
-const GitHub = (() => {
-  const CACHE_TTL = 60 * 60 * 1000; // 1 hour
-  let username = '';
-  let fetched = false;
-
-  const els = {};
-
-  const cacheDOM = () => {
-    els.grid = document.getElementById('gh-grid');
-    els.stats = document.getElementById('gh-stats');
-    els.username = document.getElementById('gh-username');
-    els.error = document.getElementById('gh-error');
-    els.widget = document.getElementById('widget-github');
-  };
-
-  /**
-   * Map a contribution count to a level (0–4)
-   * @param {number} count - Number of contributions
-   * @returns {number} Level 0-4
-   */
-  const getLevel = (count) => {
-    if (count === 0) return 0;
-    if (count <= 3) return 1;
-    if (count <= 6) return 2;
-    if (count <= 9) return 3;
-    return 4;
-  };
-
-  /**
-   * Render the contribution grid
-   * @param {Object} data - GitHub contributions API response
-   */
-  const render = (data) => {
-    if (!els.grid) return;
-    els.grid.innerHTML = '';
-
-    // Hide error, show grid
-    if (els.error) els.error.classList.add('hidden');
-    els.grid.classList.remove('hidden');
-
-    // Parse contributions — API returns { contributions: [ { date, count, ... }, ... ] }
-    let contributions = [];
-    if (data.contributions && Array.isArray(data.contributions)) {
-      contributions = data.contributions;
-    }
-
-    // Take the last 112 days (16 weeks × 7 days)
-    const last112 = contributions.slice(-112);
-
-    // Pad to exactly 112 if we have fewer
-    while (last112.length < 112) {
-      last112.unshift({ date: '', count: 0 });
-    }
-
-    // Build grid: 16 columns × 7 rows, column-major order
-    // Each column is one week, rows are days (Mon–Sun)
-    let totalContributions = 0;
-
-    for (let row = 0; row < 7; row++) {
-      for (let col = 0; col < 16; col++) {
-        const index = col * 7 + row;
-        const day = last112[index] || { count: 0 };
-        const count = day.count || 0;
-        totalContributions += count;
-
-        const cell = document.createElement('div');
-        cell.className = `gh-cell level-${getLevel(count)}`;
-        cell.title = day.date ? `${day.date}: ${count} contributions` : `${count} contributions`;
-        els.grid.appendChild(cell);
-      }
-    }
-
-    // Update stats
-    if (els.stats) {
-      els.stats.textContent = `${totalContributions} contributions in the last 16 weeks`;
-    }
-  };
-
-  /**
-   * Show the error state
-   */
-  const showError = () => {
-    if (els.error) els.error.classList.remove('hidden');
-    if (els.grid) els.grid.classList.add('hidden');
-    if (els.stats) els.stats.textContent = '';
-  };
-
-  /**
-   * Fetch contributions for a username
-   * @param {string} user - GitHub username
-   */
-  const fetchContributions = async (user) => {
-    if (!user) {
-      showError();
-      return;
-    }
-
-    const cacheKey = `launchpad_github_${user.toLowerCase()}`;
-    const cached = getCache(cacheKey, CACHE_TTL);
-    if (cached) {
-      render(cached);
-      return;
-    }
-
-    try {
-      const url = `https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(user)}?y=last`;
-      const data = await safeFetch(url);
-      setCache(cacheKey, data);
-      render(data);
-    } catch (e) {
-      console.error('GitHub contributions fetch failed:', e.message);
-      showError();
-    }
-  };
-
-  return {
-    /**
-     * Initialize the GitHub module with lazy loading
-     * @param {Object} config - App configuration
-     */
-    init(config) {
-      cacheDOM();
-      fetched = false;
-      username = config.user?.githubUsername || '';
-
-      if (els.username) els.username.textContent = username ? `@${username}` : 'No username set';
-
-      const target = els.widget;
-      if (!target) {
-        fetchContributions(username);
-        return;
-      }
-
-      const observer = new IntersectionObserver(
-        (entries) => {
-          entries.forEach((entry) => {
-            if (entry.isIntersecting && !fetched) {
-              fetched = true;
-              fetchContributions(username);
-              observer.unobserve(target);
-            }
-          });
-        },
-        { threshold: 0.1 }
-      );
-      observer.observe(target);
-    },
-
-    /** Expose for settings panel updates */
-    refresh(newUsername) {
-      username = newUsername;
-      fetched = false;
-      if (els.username) els.username.textContent = newUsername ? `@${newUsername}` : 'No username set';
-      // Clear cache for this user
-      fetchContributions(newUsername);
-    },
-  };
-})();
-
-
-/* =========================================================================
- * 12. GOALS MODULE
- * Daily goals tracker with progress bar
- * ========================================================================= */
-
-const Goals = (() => {
-  const STORAGE_KEY = 'launchpad_goals';
-  let goals = [];
-
-  const els = {};
-
-  const cacheDOM = () => {
-    els.input = document.getElementById('goal-input');
-    els.addBtn = document.getElementById('add-goal-btn');
-    els.list = document.getElementById('goal-list');
-    els.progress = document.getElementById('goals-progress');
-    els.progressFill = document.getElementById('goal-progress-fill');
-  };
-
-  /**
-   * Get today's date as YYYY-MM-DD
-   * @returns {string}
-   */
-  const todayStr = () => new Date().toISOString().slice(0, 10);
-
-  /**
-   * Load goals from localStorage
-   */
-  const loadGoals = () => {
-    try {
-      goals = JSON.parse(SafeStorage.getItem(STORAGE_KEY) || '[]');
-    } catch {
-      goals = [];
-    }
-  };
-
-  /**
-   * Save goals to localStorage
-   */
-  const saveGoals = () => {
-    try {
-      SafeStorage.setItem(STORAGE_KEY, JSON.stringify(goals));
-    } catch (e) {
-      console.warn('Failed to save goals:', e.message);
-    }
-  };
-
-  /**
-   * Render today's goals into the DOM
-   */
-  const render = () => {
-    if (!els.list) return;
-    els.list.innerHTML = '';
-    const frag = document.createDocumentFragment();
-
-    const today = todayStr();
-    const todayGoals = goals.filter((g) => g.date === today);
-
-    todayGoals.forEach((goal) => {
-      const div = document.createElement('div');
-      div.className = 'task-item';
-      div.dataset.id = goal.id;
-
-      const checkbox = document.createElement('input');
-      checkbox.type = 'checkbox';
-      checkbox.className = 'task-checkbox';
-      checkbox.checked = goal.done;
-      checkbox.setAttribute('aria-label', `Mark goal "${goal.text}" as ${goal.done ? 'incomplete' : 'complete'}`);
-
-      const span = document.createElement('span');
-      span.className = `task-text${goal.done ? ' done' : ''}`;
-      span.textContent = goal.text;
-
-      const delBtn = document.createElement('button');
-      delBtn.className = 'task-delete';
-      delBtn.setAttribute('aria-label', `Delete goal: ${goal.text}`);
-      delBtn.innerHTML = '<i class="fas fa-trash"></i>';
-
-      div.appendChild(checkbox);
-      div.appendChild(span);
-      div.appendChild(delBtn);
-      frag.appendChild(div);
-    });
-
-    els.list.appendChild(frag);
-
-    // Update progress
-    const doneCount = todayGoals.filter((g) => g.done).length;
-    const total = todayGoals.length;
-
-    if (els.progress) els.progress.textContent = `${doneCount}/${total}`;
-    if (els.progressFill) {
-      const pct = total > 0 ? (doneCount / total) * 100 : 0;
-      els.progressFill.style.width = `${pct}%`;
-    }
-  };
-
-  /**
-   * Add a new goal for today
-   * @param {string} text - Goal description
-   */
-  const addGoal = (text) => {
-    if (!text || !text.trim()) return;
-    goals.push({
-      id: generateId(),
-      text: text.trim(),
-      done: false,
-      date: todayStr(),
-    });
-    saveGoals();
-    render();
-  };
-
-  return {
-    /**
-     * Initialize the goals module
-     */
-    init() {
-      cacheDOM();
-      loadGoals();
-      render();
-
-      // Add goal on Enter key
-      els.input?.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') {
-          addGoal(els.input.value);
-          els.input.value = '';
-        }
-      });
-
-      // Add goal on button click
-      els.addBtn?.addEventListener('click', () => {
-        addGoal(els.input?.value);
-        if (els.input) els.input.value = '';
-      });
-
-      // Event Delegation
-      els.list?.addEventListener('click', (e) => {
-        const delBtn = e.target.closest('.task-delete');
-        if (delBtn) {
-          const id = delBtn.closest('.task-item')?.dataset.id;
-          if (id) {
-            goals = goals.filter((g) => g.id !== id);
-            saveGoals();
-            render();
-          }
-        }
-      });
-
-      els.list?.addEventListener('change', (e) => {
-        if (e.target.classList.contains('task-checkbox')) {
-          const id = e.target.closest('.task-item')?.dataset.id;
-          const goal = goals.find((g) => g.id === id);
-          if (goal) {
-            goal.done = e.target.checked;
-            saveGoals();
-            render();
-          }
-        }
-      });
-    },
-  };
-})();
-
-
-/* =========================================================================
- * 13. NOTES MODULE
- * Simple textarea notepad with auto-save and character count
- * ========================================================================= */
-
-const Notes = (() => {
-  const STORAGE_KEY = 'launchpad_notes';
-
-  const els = {};
-
-  const cacheDOM = () => {
-    els.area = document.getElementById('notes-area');
-    els.chars = document.getElementById('note-chars');
-  };
-
-  /**
-   * Update the character count display
-   */
-  const updateCharCount = () => {
-    if (els.chars && els.area) {
-      els.chars.textContent = `${els.area.value.length} chars`;
-    }
-  };
-
-  /**
-   * Save the note content to localStorage (debounced handler)
-   */
-  const saveNote = debounce(() => {
-    try {
-      SafeStorage.setItem(STORAGE_KEY, els.area?.value || '');
-    } catch (e) {
-      console.warn('Failed to save notes:', e.message);
-    }
-  }, 500);
-
-  return {
-    /**
-     * Initialize the notes module
-     */
-    init() {
-      cacheDOM();
-      if (!els.area) return;
-
-      // Load saved note safely
-      const saved = SafeStorage.getItem(STORAGE_KEY) || '';
-      if (els.area) {
-        els.area.value = saved;
-      }
-      updateCharCount();
-
-      // Auto-save on input
-      els.area?.addEventListener('input', () => {
-        updateCharCount();
-        saveNote();
-      });
-    },
-  };
-})();
-
-
-/* =========================================================================
- * 14. CALENDAR MODULE
- * Interactive monthly calendar with navigation
- * ========================================================================= */
-
-const Calendar = (() => {
-  let currentMonth = new Date().getMonth();
-  let currentYear = new Date().getFullYear();
-
-  const MONTH_NAMES = [
-    'January', 'February', 'March', 'April', 'May', 'June',
-    'July', 'August', 'September', 'October', 'November', 'December',
-  ];
-
-  const els = {};
-
-  const cacheDOM = () => {
-    els.days = document.getElementById('cal-days');
-    els.monthYear = document.getElementById('cal-month-year');
-    els.prev = document.getElementById('cal-prev');
-    els.next = document.getElementById('cal-next');
-  };
-
-  /**
-   * Render the calendar grid for the current month/year
-   */
-  const render = () => {
-    if (!els.days) return;
-    els.days.innerHTML = '';
-
-    // Update header label
-    if (els.monthYear) {
-      els.monthYear.textContent = `${MONTH_NAMES[currentMonth]} ${currentYear}`;
-    }
-
-    const today = new Date();
-    const firstDay = new Date(currentYear, currentMonth, 1).getDay(); // 0=Sun
-    const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
-    const daysInPrevMonth = new Date(currentYear, currentMonth, 0).getDate();
-
-    // Previous month trailing days
-    for (let i = firstDay - 1; i >= 0; i--) {
-      const cell = document.createElement('div');
-      cell.className = 'cal-day other-month';
-      cell.textContent = daysInPrevMonth - i;
-      els.days.appendChild(cell);
-    }
-
-    // Current month days
-    for (let d = 1; d <= daysInMonth; d++) {
-      const cell = document.createElement('div');
-      cell.className = 'cal-day';
-
-      // Highlight today
-      if (
-        d === today.getDate() &&
-        currentMonth === today.getMonth() &&
-        currentYear === today.getFullYear()
-      ) {
-        cell.classList.add('today');
-      }
-
-      cell.textContent = d;
-      els.days.appendChild(cell);
-    }
-
-    // Next month leading days to fill the grid (up to 42 cells = 6 rows)
-    const totalCells = els.days.children.length;
-    const remaining = totalCells <= 35 ? 35 - totalCells : 42 - totalCells;
-    for (let i = 1; i <= remaining; i++) {
-      const cell = document.createElement('div');
-      cell.className = 'cal-day other-month';
-      cell.textContent = i;
-      els.days.appendChild(cell);
-    }
-  };
-
-  return {
-    /**
-     * Initialize the calendar module
-     */
-    init() {
-      cacheDOM();
-      currentMonth = new Date().getMonth();
-      currentYear = new Date().getFullYear();
-      render();
-
-      // Navigation
-      els.prev?.addEventListener('click', () => {
-        currentMonth--;
-        if (currentMonth < 0) {
-          currentMonth = 11;
-          currentYear--;
-        }
-        render();
-      });
-
-      els.next?.addEventListener('click', () => {
-        currentMonth++;
-        if (currentMonth > 11) {
-          currentMonth = 0;
-          currentYear++;
-        }
-        render();
-      });
-    },
-  };
-})();
-
-
-/* =========================================================================
- * 15. FOCUS MODE MODULE
- * Distraction-free overlay mode
- * ========================================================================= */
-
-const FocusMode = (() => {
-  let active = false;
-
-  const els = {};
-
-  const cacheDOM = () => {
-    els.toggleBtn = document.getElementById('focus-toggle');
-    els.overlay = document.getElementById('focus-overlay');
-    els.exitBtn = document.getElementById('exit-focus');
-  };
-
-  /**
-   * Enter focus mode
-   */
-  const enter = () => {
-    active = true;
-    document.body.classList.add('focus-active');
-    if (els.overlay) els.overlay.classList.remove('hidden');
-    if (els.toggleBtn) els.toggleBtn.textContent = 'Exit Focus';
-  };
-
-  /**
-   * Exit focus mode
-   */
-  const exit = () => {
-    active = false;
-    document.body.classList.remove('focus-active');
-    if (els.overlay) els.overlay.classList.add('hidden');
-    if (els.toggleBtn) els.toggleBtn.textContent = 'Focus Mode';
-  };
-
-  return {
-    /**
-     * Initialize the focus mode module
-     */
-    init() {
-      cacheDOM();
-
-      els.toggleBtn?.addEventListener('click', () => this.toggle());
-      els.exitBtn?.addEventListener('click', exit);
-    },
-
-    /**
-     * Toggle focus mode on/off
-     */
-    toggle() {
-      if (active) {
-        exit();
-      } else {
-        enter();
-      }
-    },
-  };
-})();
-
-
-/* =========================================================================
- * 16. COMMAND PALETTE MODULE
- * Ctrl+K powered command launcher with fuzzy search
- * ========================================================================= */
-
-const CommandPalette = (() => {
-  let activeIndex = -1;
-  let filteredCommands = [];
-
-  const els = {};
-
-  const cacheDOM = () => {
-    els.palette = document.getElementById('command-palette');
-    els.input = document.getElementById('cmd-input');
-    els.results = document.getElementById('cmd-results');
-  };
-
-  /**
-   * Build the full list of commands, including dynamic quick app entries
-   * @returns {Array} Command definitions
-   */
-  const buildCommands = () => {
-    const commands = [
+    };
+  }
+
+  /* ---------------- Search + Command Bar ---------------- */
+  function wireSearch() {
+    const q = $('#q');
+    const box = $('#sug');
+    let items = [];
+    let idx = 0;
+
+    const cmds = () => [
+      { l: 'Search weather location', k: 'weather', run: () => openCitySearch(() => buildGrid()) },
+      ...THEMES.map((t) => ({ l: 'Switch theme: ' + t[1], k: 'theme', run: () => setTheme(t[0]) })),
+      { l: 'Enter focus mode', k: 'action', run: openFocus },
+      { l: 'Open settings', k: 'action', run: openSettings },
+      { l: 'Keyboard shortcuts', k: 'action', run: shortcuts },
       {
-        name: 'Search Google',
-        icon: 'fa-search',
-        action: () => {
-          const el = document.getElementById('search-input');
-          if (el) el.focus();
+        l: 'Toggle °C / °F',
+        k: 'action',
+        run: () => {
+          S.f = !S.f;
+          save();
+          buildGrid();
         },
       },
       {
-        name: 'Toggle Theme',
-        icon: 'fa-moon',
-        action: () => ThemeManager.toggle(),
-      },
-      {
-        name: 'Open Settings',
-        icon: 'fa-cog',
-        action: () => SettingsPanel.open(),
-      },
-      {
-        name: 'Toggle Focus Mode',
-        icon: 'fa-crosshairs',
-        action: () => FocusMode.toggle(),
-      },
-      {
-        name: 'Start Pomodoro',
-        icon: 'fa-play',
-        action: () => Pomodoro.start(),
-      },
-      {
-        name: 'Reset Pomodoro',
-        icon: 'fa-rotate-left',
-        action: () => Pomodoro.reset(),
-      },
-      {
-        name: 'New Task',
-        icon: 'fa-plus',
-        action: () => {
-          const el = document.getElementById('task-input');
-          if (el) el.focus();
-        },
-      },
-      {
-        name: 'Export Settings',
-        icon: 'fa-download',
-        action: () => UserConfig.exportData(),
-      },
-      {
-        name: 'Reset Dashboard',
-        icon: 'fa-trash-alt',
-        action: () => {
-          if (confirm('Are you sure you want to reset the entire dashboard? All data will be lost.')) {
-            UserConfig.reset();
-          }
+        l: 'Toggle 12h / 24h clock',
+        k: 'action',
+        run: () => {
+          S.h24 = !S.h24;
+          save();
+          buildGrid();
         },
       },
     ];
 
-    // Dynamically add quick apps as commands
-    const apps = UserConfig.get('quickApps') || [];
-    apps.forEach((app) => {
-      commands.push({
-        name: `Open ${app.name}`,
-        icon: app.brand ? app.icon : 'fa-globe',
-        isBrand: app.brand,
-        action: () => window.open(app.url, '_blank'),
-      });
-    });
+    const isUrl = (v) => /^(https?:\/\/)?([\w-]+\.)+[a-z]{2,}(\/\S*)?$/i.test(v) || /^localhost(:\d+)?/i.test(v);
+    const openUrl = (u) => window.open(u, '_blank', 'noopener');
 
-    return commands;
-  };
-
-  /**
-   * Render a list of commands into the results container
-   * @param {Array} commands - Commands to render
-   */
-  const render = (commands) => {
-    if (!els.results) return;
-    els.results.innerHTML = '';
-    filteredCommands = commands;
-    activeIndex = -1;
-
-    commands.forEach((cmd, i) => {
-      const div = document.createElement('div');
-      div.className = 'cmd-item';
-      div.dataset.index = i;
-
-      const iconPrefix = cmd.isBrand ? 'fa-brands' : 'fas';
-      div.innerHTML = `<i class="${iconPrefix} ${cmd.icon}"></i><span>${cmd.name}</span>`;
-
-      div.addEventListener('click', () => {
-        cmd.action();
-        close();
-      });
-
-      // Hover sets active
-      div.addEventListener('mouseenter', () => {
-        setActive(i);
-      });
-
-      els.results.appendChild(div);
-    });
-  };
-
-  /**
-   * Set the active (highlighted) command index
-   * @param {number} index - Command index
-   */
-  const setActive = (index) => {
-    const items = els.results?.querySelectorAll('.cmd-item') || [];
-    items.forEach((item) => item.classList.remove('active'));
-
-    activeIndex = index;
-    if (index >= 0 && index < items.length) {
-      items[index].classList.add('active');
-      items[index].scrollIntoView({ block: 'nearest' });
-    }
-  };
-
-  /**
-   * Filter commands by search query
-   * @param {string} query - Search query
-   */
-  const search = (query) => {
-    const all = buildCommands();
-    if (!query.trim()) {
-      render(all);
-      return;
-    }
-    const q = query.toLowerCase();
-    const matches = all.filter((cmd) => cmd.name.toLowerCase().includes(q));
-    render(matches);
-  };
-
-  /**
-   * Close the command palette
-   */
-  const close = () => {
-    if (els.palette) els.palette.classList.add('hidden');
-    if (els.input) els.input.value = '';
-    activeIndex = -1;
-    filteredCommands = [];
-  };
-
-  return {
-    /**
-     * Initialize the command palette
-     */
-    init() {
-      cacheDOM();
-
-      // Global Ctrl+K shortcut
-      document.addEventListener('keydown', (e) => {
-        if (e.ctrlKey && e.key === 'k') {
-          e.preventDefault();
-          this.open();
-        }
-      });
-
-      // Input search filtering
-      els.input?.addEventListener('input', () => {
-        search(els.input.value);
-      });
-
-      // Keyboard navigation within palette
-      els.input?.addEventListener('keydown', (e) => {
-        if (e.key === 'ArrowDown') {
-          e.preventDefault();
-          if (activeIndex < filteredCommands.length - 1) {
-            setActive(activeIndex + 1);
-          }
-        } else if (e.key === 'ArrowUp') {
-          e.preventDefault();
-          if (activeIndex > 0) {
-            setActive(activeIndex - 1);
-          }
-        } else if (e.key === 'Enter') {
-          e.preventDefault();
-          if (activeIndex >= 0 && activeIndex < filteredCommands.length) {
-            filteredCommands[activeIndex].action();
-            close();
-          }
-        } else if (e.key === 'Escape') {
-          close();
-        }
-      });
-
-      // Click outside to close
-      els.palette?.addEventListener('click', (e) => {
-        if (e.target === els.palette) close();
-      });
-    },
-
-    /**
-     * Open the command palette
-     */
-    open() {
-      if (!els.palette) return;
-      els.palette.classList.remove('hidden');
-      els.input?.focus();
-      render(buildCommands());
-    },
-
-    /**
-     * Close the command palette (exposed for global shortcuts)
-     */
-    close() {
-      close();
-    },
-  };
-})();
-
-
-/* =========================================================================
- * 17. SETTINGS PANEL MODULE
- * Configuration drawer with live preview
- * ========================================================================= */
-
-const SettingsPanel = (() => {
-  const els = {};
-
-  /** Debounced GitHub username validator */
-  let ghValidateTimer = null;
-
-  const cacheDOM = () => {
-    els.panel = document.getElementById('settings-panel');
-    els.closeBtn = document.getElementById('settings-close');
-    els.trigger = document.getElementById('settings-trigger');
-
-    // Profile inputs
-    els.nameInput = document.getElementById('setting-name');
-    els.githubInput = document.getElementById('setting-github');
-    els.leetcodeInput = document.getElementById('setting-leetcode');
-    els.locationInput = document.getElementById('setting-location');
-    els.useGeoBtn = document.getElementById('setting-use-geo');
-    els.ghValidation = document.getElementById('gh-validation');
-
-    // Theme controls
-    els.themeDark = document.getElementById('setting-theme-dark');
-    els.themeLight = document.getElementById('setting-theme-light');
-    els.accentOptions = els.panel ? els.panel.querySelectorAll('.accent-option') : [];
-    els.customAccent = document.getElementById('custom-accent');
-
-    // Widget toggles
-    els.widgetToggles = els.panel ? els.panel.querySelectorAll('.widget-toggle') : [];
-
-    // Data management buttons
-    els.exportBtn = document.getElementById('export-btn');
-    els.importBtn = document.getElementById('import-btn');
-    els.importFile = document.getElementById('import-file');
-    els.resetBtn = document.getElementById('reset-btn');
-  };
-
-  /**
-   * Populate all settings fields from the current config
-   */
-  const populateFields = () => {
-    const config = UserConfig.current();
-
-    if (els.nameInput) els.nameInput.value = config.user.name || '';
-    if (els.githubInput) els.githubInput.value = config.user.githubUsername || '';
-    if (els.leetcodeInput) els.leetcodeInput.value = config.user.leetcodeUsername || '';
-    if (els.locationInput) els.locationInput.value = config.user.location || '';
-
-    // Theme buttons
-    const currentMode = config.theme.mode;
-    if (els.themeDark) els.themeDark.classList.toggle('active', currentMode === 'dark');
-    if (els.themeLight) els.themeLight.classList.toggle('active', currentMode === 'light');
-
-    // Accent swatches
-    const currentAccent = config.theme.accent;
-    els.accentOptions.forEach((opt) => {
-      opt.classList.toggle('active', opt.dataset.accent === currentAccent);
-    });
-    if (els.customAccent) els.customAccent.value = currentAccent;
-
-    // Widget toggles
-    els.widgetToggles.forEach((toggle) => {
-      const key = toggle.dataset.widget;
-      if (key && config.widgets[key]) {
-        toggle.checked = config.widgets[key].visible;
-      }
-    });
-  };
-
-  /**
-   * Validate a GitHub username by checking the API
-   * @param {string} username - GitHub username to validate
-   */
-  const validateGitHub = async (username) => {
-    if (!username.trim()) {
-      if (els.ghValidation) {
-        els.ghValidation.textContent = '';
-        els.ghValidation.className = '';
-      }
-      return;
-    }
-
-    if (els.ghValidation) {
-      els.ghValidation.textContent = 'Checking...';
-      els.ghValidation.className = 'validating';
-    }
-
-    try {
-      await safeFetch(`https://api.github.com/users/${encodeURIComponent(username)}`);
-      if (els.ghValidation) {
-        els.ghValidation.textContent = '✓ Valid username';
-        els.ghValidation.className = 'valid';
-      }
-    } catch (e) {
-      if (els.ghValidation) {
-        els.ghValidation.textContent = '✗ User not found';
-        els.ghValidation.className = 'invalid';
-      }
-    }
-  };
-
-  /** Debounced save for profile inputs */
-  const debouncedSave = debounce((path, value, refreshFn) => {
-    UserConfig.set(path, value);
-    if (refreshFn) refreshFn();
-  }, 300);
-
-  return {
-    /**
-     * Initialize the settings panel
-     */
-    init() {
-      cacheDOM();
-
-      // Open/close
-      els.trigger?.addEventListener('click', () => this.open());
-      els.closeBtn?.addEventListener('click', () => this.close());
-
-      // Click outside panel to close (on the overlay)
-      els.panel?.addEventListener('click', (e) => {
-        if (e.target === els.panel) this.close();
-      });
-
-      // Profile: name
-      els.nameInput?.addEventListener('input', () => {
-        debouncedSave('user.name', els.nameInput.value.trim(), () => {
-          Greeting.init(UserConfig.current());
-        });
-      });
-
-      // Profile: GitHub username with validation
-      els.githubInput?.addEventListener('input', () => {
-        const val = els.githubInput.value.trim();
-        debouncedSave('user.githubUsername', val, () => {
-          GitHub.refresh(val);
-        });
-
-        // Debounced validation
-        clearTimeout(ghValidateTimer);
-        ghValidateTimer = setTimeout(() => validateGitHub(val), 800);
-      });
-
-      // Profile: LeetCode username
-      els.leetcodeInput?.addEventListener('input', () => {
-        debouncedSave('user.leetcodeUsername', els.leetcodeInput.value.trim());
-      });
-
-      // Profile: Location
-      els.locationInput?.addEventListener('blur', () => {
-        const val = els.locationInput.value.trim();
-        UserConfig.set('user.location', val);
-        if (val) Weather.fetchByCity(val);
-      });
-
-      // Geolocation button in settings
-      els.useGeoBtn?.addEventListener('click', () => {
-        if (!navigator.geolocation) {
-          alert('Geolocation is not supported.');
-          return;
-        }
-        els.useGeoBtn.textContent = 'Detecting...';
-        els.useGeoBtn.disabled = true;
-
-        navigator.geolocation.getCurrentPosition(
-          async (pos) => {
-            const { latitude, longitude } = pos.coords;
-            try {
-              const data = await safeFetch(
-                `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`,
-                { headers: { 'Accept-Language': 'en' } }
-              );
-              const city =
-                data.address?.city ||
-                data.address?.town ||
-                data.address?.village ||
-                data.address?.state ||
-                '';
-
-              if (els.locationInput && city) {
-                els.locationInput.value = city;
-                UserConfig.set('user.location', city);
-                Weather.fetchByCity(city);
-              }
-            } catch (e) {
-              console.warn('Reverse geocode failed:', e.message);
-            }
-            els.useGeoBtn.textContent = 'Use My Location';
-            els.useGeoBtn.disabled = false;
+    const build = () => {
+      const v = q.value.trim();
+      items = [];
+      if (v.startsWith('>')) {
+        const f = v.slice(1).trim().toLowerCase();
+        items = cmds().filter((c) => c.l.toLowerCase().includes(f));
+      } else if (v.startsWith('+') && v.length > 1) {
+        items = [
+          {
+            l: 'Add task: ' + v.slice(1).trim(),
+            k: 'task',
+            run: () => {
+              S.tasks.unshift({ id: Date.now(), t: v.slice(1).trim(), d: false });
+              save();
+              buildGrid();
+              toast('Task added');
+            },
           },
-          () => {
-            els.useGeoBtn.textContent = 'Use My Location';
-            els.useGeoBtn.disabled = false;
-          }
-        );
-      });
-
-      // Theme mode buttons
-      els.themeDark?.addEventListener('click', () => {
-        ThemeManager.setMode('dark');
-        if (els.themeDark) els.themeDark.classList.add('active');
-        if (els.themeLight) els.themeLight.classList.remove('active');
-      });
-
-      els.themeLight?.addEventListener('click', () => {
-        ThemeManager.setMode('light');
-        if (els.themeLight) els.themeLight.classList.add('active');
-        if (els.themeDark) els.themeDark.classList.remove('active');
-      });
-
-      // Accent swatches
-      els.accentOptions.forEach((opt) => {
-        opt.addEventListener('click', () => {
-          const color = opt.dataset.accent;
-          if (color) {
-            ThemeManager.setAccent(color);
-            els.accentOptions.forEach((o) => o.classList.remove('active'));
-            opt.classList.add('active');
-            if (els.customAccent) els.customAccent.value = color;
-          }
-        });
-      });
-
-      // Custom color picker
-      els.customAccent?.addEventListener('input', () => {
-        ThemeManager.setAccent(els.customAccent.value);
-        els.accentOptions.forEach((o) => o.classList.remove('active'));
-      });
-
-      // Widget toggles
-      els.widgetToggles.forEach((toggle) => {
-        toggle.addEventListener('change', () => {
-          const key = toggle.dataset.widget;
-          if (!key) return;
-          UserConfig.set(`widgets.${key}.visible`, toggle.checked);
-
-          // Show/hide the widget in the DOM
-          const widget = document.querySelector(`#bento-grid [data-widget="${key}"]`);
-          if (widget) widget.classList.toggle('hidden', !toggle.checked);
-        });
-      });
-
-      // Export
-      els.exportBtn?.addEventListener('click', () => UserConfig.exportData());
-
-      // Import
-      els.importBtn?.addEventListener('click', () => els.importFile?.click());
-
-      els.importFile?.addEventListener('change', (e) => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-
-        const reader = new FileReader();
-        reader.onload = (evt) => {
-          UserConfig.importData(evt.target.result);
-        };
-        reader.readAsText(file);
-
-        // Reset the input so the same file can be re-imported
-        e.target.value = '';
-      });
-
-      // Reset
-      els.resetBtn?.addEventListener('click', () => {
-        if (confirm('Are you sure you want to reset everything? All data will be lost.')) {
-          UserConfig.reset();
+        ];
+      } else if (v) {
+        const lv = v.toLowerCase();
+        if (isUrl(v)) {
+          items.push({
+            l: 'Go to ' + v,
+            k: 'open',
+            run: () => openUrl(/^https?:\/\//i.test(v) ? v : 'https://' + v),
+          });
         }
-      });
-    },
-
-    /**
-     * Open the settings panel
-     */
-    open() {
-      if (els.panel) els.panel.classList.remove('hidden');
-      populateFields();
-    },
-
-    /**
-     * Close the settings panel
-     */
-    close() {
-      if (els.panel) els.panel.classList.add('hidden');
-    },
-  };
-})();
-
-
-/* =========================================================================
- * 18. DRAG & DROP MODULE
- * Uses Sortable.js for widget reordering with persistence
- * ========================================================================= */
-
-const DragDrop = (() => {
-  let sortableInstance = null;
-
-  return {
-    /**
-     * Initialize Sortable.js on the bento grid
-     */
-    init() {
-      const grid = document.getElementById('bento-grid');
-      if (!grid || typeof Sortable === 'undefined') return;
-
-      sortableInstance = new Sortable(grid, {
-        animation: 300,
-        ghostClass: 'sortable-ghost',
-        chosenClass: 'sortable-chosen',
-        dragClass: 'sortable-drag',
-        handle: '.widget-header',
-        forceFallback: true,
-        onEnd: () => {
-          const order = Array.from(grid.children).map((child) => child.id || child.dataset.widget || '');
-          UserConfig.set('layoutOrder', order);
-        },
-      });
-    },
-
-    /**
-     * Restore the saved layout order from config
-     */
-    restoreOrder() {
-      const grid = document.getElementById('bento-grid');
-      if (!grid) return;
-
-      const order = UserConfig.get('layoutOrder') || [];
-      if (!order.length) return;
-
-      order.forEach((id) => {
-        const el = document.getElementById(id) || grid.querySelector(`[data-widget="${id}"]`);
-        if (el) grid.appendChild(el);
-      });
-    },
-  };
-})();
-
-
-/* =========================================================================
- * 19. GREETING MODULE
- * Time-based personalized greeting
- * ========================================================================= */
-
-const Greeting = (() => {
-  return {
-    /**
-     * Set the greeting text based on time of day
-     * @param {Object} config - App configuration
-     */
-    init(config) {
-      const el = document.getElementById('greeting');
-      if (!el) return;
-
-      const hour = new Date().getHours();
-      const name = config.user?.name || 'Developer';
-
-      let greeting;
-      if (hour < 12) {
-        greeting = `Good morning, ${name}`;
-      } else if (hour < 17) {
-        greeting = `Good afternoon, ${name}`;
-      } else if (hour < 21) {
-        greeting = `Good evening, ${name}`;
+        items.push({
+          l: `Search ${ENG[S.eng][0]} for “${v}”`,
+          k: 'search',
+          run: () => {
+            S.recent = [v, ...(S.recent || []).filter((x) => x !== v)].slice(0, 6);
+            save();
+            openUrl(ENG[S.eng][1] + encodeURIComponent(v));
+          },
+        });
+        S.apps
+          .filter((a) => a[0].toLowerCase().includes(lv))
+          .slice(0, 3)
+          .forEach((a) => items.push({ l: a[0], k: 'app', run: () => openUrl(a[1]) }));
+        S.tasks
+          .filter((t) => !t.d && t.t.toLowerCase().includes(lv))
+          .slice(0, 2)
+          .forEach((t) => items.push({ l: t.t, k: 'task', run: () => toast('Task: ' + t.t) }));
       } else {
-        greeting = `Good night, ${name}`;
+        items = (S.recent || []).slice(0, 5).map((r) => ({
+          l: r,
+          k: 'recent',
+          run: () => openUrl(ENG[S.eng][1] + encodeURIComponent(r)),
+        }));
       }
+      idx = 0;
+      draw();
+    };
 
-      el.textContent = greeting;
-    },
-  };
-})();
-
-
-/* =========================================================================
- * 20. VOICE SEARCH MODULE
- * Web Speech API integration with feature detection
- * ========================================================================= */
-
-const VoiceSearch = (() => {
-  let recognition = null;
-
-  return {
-    /**
-     * Initialize voice search with SpeechRecognition API
-     */
-    init() {
-      const voiceBtn = document.getElementById('voice-btn');
-      const searchInput = document.getElementById('search-input');
-
-      if (!voiceBtn) return;
-
-      // Feature detection
-      const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (!SpeechRecognitionAPI) {
-        voiceBtn.style.display = 'none';
-        return;
-      }
-
-      recognition = new SpeechRecognitionAPI();
-      recognition.lang = 'en-US';
-      recognition.continuous = false;
-      recognition.interimResults = false;
-
-      voiceBtn.addEventListener('click', () => {
-        try {
-          recognition.start();
-          voiceBtn.classList.add('voice-pulse');
-        } catch (e) {
-          console.warn('Voice recognition start failed:', e.message);
-        }
-      });
-
-      recognition.onresult = (event) => {
-        const transcript = event.results[0][0].transcript;
-        if (searchInput) {
-          searchInput.value = transcript;
-          // Auto-search
-          const query = transcript.trim();
-          if (query) {
-            window.open(`https://www.google.com/search?q=${encodeURIComponent(query)}`, '_blank');
-          }
-        }
-        voiceBtn.classList.remove('voice-pulse');
-      };
-
-      recognition.onend = () => {
-        voiceBtn.classList.remove('voice-pulse');
-      };
-
-      recognition.onerror = (event) => {
-        console.error('Voice recognition error:', event.error);
-        voiceBtn.classList.remove('voice-pulse');
-      };
-    },
-  };
-})();
-
-
-/* =========================================================================
- * GOOGLE SEARCH MODULE
- * Search bar functionality
- * ========================================================================= */
-
-const GoogleSearch = (() => {
-  return {
-    /**
-     * Initialize the search bar
-     */
-    init() {
-      const searchBtn = document.getElementById('search-btn');
-      const searchInput = document.getElementById('search-input');
-
-      const performSearch = () => {
-        const query = searchInput?.value?.trim();
-        if (query) {
-          window.open(`https://www.google.com/search?q=${encodeURIComponent(query)}`, '_blank');
-        }
-      };
-
-      searchBtn?.addEventListener('click', performSearch);
-      searchInput?.addEventListener('keypress', (e) => {
-        if (e.key === 'Enter') performSearch();
-      });
-    },
-  };
-})();
-
-
-/* =========================================================================
- * APP — MAIN ORCHESTRATOR
- * Initializes all modules in the correct order
- * ========================================================================= */
-
-const App = {
-  /**
-   * Entry point — load config and decide on onboarding or dashboard
-   */
-  init() {
-    const config = UserConfig.load();
-
-    if (!config.onboardingComplete) {
-      const loader = document.getElementById('app-loader');
-      if (loader) loader.classList.add('hidden');
-      Onboarding.init();
-      return; // Don't init dashboard yet — onboarding will call launchDashboard on completion
-    }
-
-    this.launchDashboard(config);
-  },
-
-  /**
-   * Launch the full dashboard with all widgets initialized
-   * @param {Object} config - App configuration
-   */
-  launchDashboard(config) {
-    // Hide onboarding wizard if still visible
-    const wizard = document.getElementById('onboarding-wizard');
-    if (wizard) wizard.classList.add('hidden');
-
-    // Apply theme
-    ThemeManager.init(config);
-
-    // Apply widget visibility from config
-    this.applyWidgetVisibility(config);
-
-    // ── Initialize all widget modules ──
-    Greeting.init(config);
-    Clock.init();
-    Weather.init(config);
-    Tasks.init();
-    Quote.init();
-    QuickApps.init(config);
-    News.init();           // lazy loaded via IntersectionObserver
-    Pomodoro.init();
-    GitHub.init(config);   // lazy loaded via IntersectionObserver
-    Goals.init();
-    Notes.init();
-    Calendar.init();
-    FocusMode.init();
-
-    // ── Initialize UI systems ──
-    CommandPalette.init();
-    SettingsPanel.init();
-    DragDrop.init();
-    DragDrop.restoreOrder();
-
-    // ── Initialize search & voice ──
-    GoogleSearch.init();
-    VoiceSearch.init();
-
-    // ── Keyboard shortcuts ──
-    this.bindGlobalShortcuts();
-
-    // ── Show the app with a brief loader transition ──
-    const loader = document.getElementById('app-loader');
-    const app = document.getElementById('app');
-
-    setTimeout(() => {
-      if (loader) loader.classList.add('hidden');
-      if (app) app.classList.remove('hidden');
-    }, 800);
-  },
-
-  /**
-   * Show/hide widgets based on config visibility settings
-   * @param {Object} config - App configuration
-   */
-  applyWidgetVisibility(config) {
-    if (!config.widgets) return;
-    Object.entries(config.widgets).forEach(([key, val]) => {
-      const widget = document.querySelector(`#bento-grid [data-widget="${key}"]`);
-      if (widget) widget.classList.toggle('hidden', !val.visible);
-    });
-  },
-
-  /**
-   * Bind global keyboard shortcuts
-   */
-  bindGlobalShortcuts() {
-    document.addEventListener('keydown', (e) => {
-      // Ctrl+K → open command palette
-      if (e.ctrlKey && e.key === 'k') {
-        e.preventDefault();
-        CommandPalette.open();
-      }
-
-      // Ctrl+D → toggle theme
-      if (e.ctrlKey && e.key === 'd') {
-        e.preventDefault();
-        ThemeManager.toggle();
-      }
-
-      // Ctrl+N → focus task input
-      if (e.ctrlKey && e.key === 'n') {
-        e.preventDefault();
-        const taskInput = document.getElementById('task-input');
-        if (taskInput) taskInput.focus();
-      }
-
-      // Ctrl+F → toggle focus mode (ONLY when not in an input/textarea)
-      if (e.ctrlKey && e.key === 'f' && !e.shiftKey) {
-        const tag = document.activeElement?.tagName;
-        if (tag !== 'INPUT' && tag !== 'TEXTAREA') {
+    const draw = () => {
+      box.innerHTML =
+        items.length && document.activeElement === q
+          ? `<div class="sug" role="listbox">${items
+              .map(
+                (it, i) =>
+                  `<button class="${i === idx ? 'on' : ''}" data-i="${i}"><span>${esc(it.l)}</span><small>${esc(it.k)}</small></button>`
+              )
+              .join('')}</div>`
+          : '';
+      $$('[data-i]', box).forEach((b) => {
+        b.onmousedown = (e) => {
           e.preventDefault();
-          FocusMode.toggle();
-        }
-        // Otherwise, let the browser's native find work
+          run(+b.dataset.i);
+        };
+      });
+    };
+
+    const run = (i) => {
+      const it = items[i];
+      if (!it) return;
+      it.run();
+      q.value = '';
+      items = [];
+      draw();
+    };
+
+    q.oninput = build;
+    q.onfocus = build;
+    q.onblur = () =>
+      setTimeout(() => {
+        items = [];
+        draw();
+      }, 150);
+
+    q.onkeydown = (e) => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        idx = (idx + 1) % Math.max(items.length, 1);
+        draw();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        idx = (idx - 1 + items.length) % Math.max(items.length, 1);
+        draw();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        run(idx);
+      } else if (e.key === 'Escape') {
+        q.value = '';
+        build();
+        q.blur();
+      } else if (e.key === 'Tab' && !items.some((i) => i.k === 'theme')) {
+        e.preventDefault();
+        const k = Object.keys(ENG);
+        S.eng = k[(k.indexOf(S.eng) + 1) % k.length];
+        save();
+        $('#eng').textContent = ENG[S.eng][0];
+        build();
       }
+    };
 
-      // Escape → close all overlays
-      if (e.key === 'Escape') {
-        CommandPalette.close();
-        SettingsPanel.close();
-        // Close any open modal overlays
-        document.querySelectorAll('.modal-overlay:not(.hidden)').forEach((m) => {
-          m.classList.add('hidden');
-        });
-      }
-    });
-  },
-};
+    $('#eng').onclick = () => {
+      const k = Object.keys(ENG);
+      S.eng = k[(k.indexOf(S.eng) + 1) % k.length];
+      save();
+      $('#eng').textContent = ENG[S.eng][0];
+    };
+    $('#go').onclick = () => run(0);
+  }
 
+  /* ---------------- Global Keyboard Shortcuts ---------------- */
+  document.addEventListener('keydown', (e) => {
+    const typing = /INPUT|TEXTAREA/.test(document.activeElement.tagName);
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && S.setup) {
+      e.preventDefault();
+      $('#cmdk')?.click();
+    } else if (e.key === '?' && !typing && S.setup) {
+      e.preventDefault();
+      shortcuts();
+    } else if (e.key.toLowerCase() === 'f' && !typing && S.setup && !$('#modal') && !e.metaKey && !e.ctrlKey) {
+      e.preventDefault();
+      openFocus();
+    } else if (e.key === '/' && !typing && S.setup) {
+      e.preventDefault();
+      $('#q')?.focus();
+    } else if (e.key === 'Escape' && $('.focus')) {
+      $('.focus')._c();
+    } else if (e.key === 'Escape' && $('#modal')) {
+      $('#modal [data-close]')?.click();
+    }
+  });
 
-/* =========================================================================
- * ENTRY POINT
- * ========================================================================= */
-
-document.addEventListener('DOMContentLoaded', () => App.init());
+  applyTheme();
+  S.setup ? renderDash() : renderSetup();
+})();
