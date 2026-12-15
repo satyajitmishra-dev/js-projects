@@ -507,17 +507,41 @@ label.f .eyebrow {
 }
 
 .eng {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
   font: 500 12px var(--m);
   color: var(--acc);
   white-space: nowrap;
-  padding: 8px 12px;
+  padding: 7px 11px;
   border: 1px solid var(--line);
   border-radius: 12px;
-  transition: .2s;
+  flex: none;
+  transition: background .2s, border-color .2s, transform .2s var(--ease);
 }
 
 .eng:hover {
   background: var(--panel2);
+  border-color: var(--mute);
+}
+
+.eng:active {
+  transform: scale(.96);
+}
+
+.eng-ico {
+  width: 16px;
+  height: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.eng-ico svg {
+  width: 16px;
+  height: 16px;
+  display: block;
 }
 
 .sug {
@@ -549,6 +573,7 @@ label.f .eyebrow {
 
 .sug button {
   display: flex;
+  align-items: center;
   width: 100%;
   justify-content: space-between;
   gap: 12px;
@@ -556,6 +581,34 @@ label.f .eyebrow {
   padding: 12px 14px;
   border-radius: 12px;
   transition: background .12s;
+}
+
+.sug-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.sug-lbl span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sug-ico {
+  width: 16px;
+  height: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.sug-ico svg {
+  width: 16px;
+  height: 16px;
+  display: block;
 }
 
 .sug button.on {
@@ -2332,7 +2385,7 @@ label.f .eyebrow {
   --panel2: #ffffff1f;
   --line: #ffffff2e;
   --ink: #fff;
-  --mute: #ffffffa8;
+  --mute: #ffffffd1;
   --acc: #ffd9a0;
   --accink: #0b0f1a;
   --acc2: #fff;
@@ -2457,5 +2510,381 @@ body[data-theme=horizon] {
   }
   .card.enter {
     opacity: 1 !important;
+  }
+}
+
+/* ===== intro / loader & shimmer ===== */
+#intro {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: var(--skyg, var(--bg));
+  color: var(--ink);
+  overflow: hidden;
+  font-family: var(--f);
+}
+
+#intro.gone {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .7s ease;
+}
+
+#ic {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+  display: block;
+}
+
+#ic.dg {
+  cursor: grabbing;
+}
+
+#intro::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(70% 60% at 50% 45%, transparent 40%, #0007 100%);
+}
+
+.itop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: clamp(16px, 3vw, 32px) clamp(18px, 4vw, 48px);
+  z-index: 2;
+  transition: opacity .4s;
+}
+
+.ibot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 3px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+  padding: clamp(18px, 3vw, 36px) clamp(18px, 4vw, 48px);
+  z-index: 2;
+  pointer-events: none;
+  transition: opacity .4s, transform .6s;
+}
+
+.ibot > * {
+  pointer-events: auto;
+}
+
+.ih {
+  font: 600 clamp(22px, 2.8vw, 40px)/1.04 var(--f);
+  letter-spacing: -.04em;
+  max-width: 13ch;
+  margin: 10px 0 18px;
+}
+
+.ipct {
+  font: 600 clamp(72px, 12vw, 168px)/.8 var(--f);
+  letter-spacing: -.07em;
+  display: flex;
+  align-items: flex-start;
+}
+
+.ipct small {
+  font: 500 clamp(14px, 1.6vw, 22px) var(--m);
+  color: var(--acc);
+  margin: .5em 0 0 .6vw;
+  letter-spacing: 0;
+}
+
+.ist {
+  font: 500 12px var(--m);
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  color: var(--mute);
+  margin-top: 16px;
+  min-height: 1.2em;
+}
+
+.iright {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 14px;
+  text-align: right;
+}
+
+.ihint {
+  font: 500 11px var(--m);
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+.ienter {
+  height: 58px;
+  padding: 0 30px;
+  border-radius: 20px;
+  font-size: 16px;
+  animation: halo 2.2s ease-in-out infinite, pop2 .6s var(--ease) both;
+}
+
+.ienter[hidden] {
+  display: none;
+}
+
+@keyframes halo {
+  0%, 100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--acc) 45%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 14px #0000;
+  }
+}
+
+.iline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--line);
+  z-index: 3;
+}
+
+.iline i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--acc);
+  box-shadow: 0 0 20px var(--acc), 0 0 4px var(--acc);
+}
+
+#intro.warp .itop, #intro.warp .ibot {
+  opacity: 0;
+  transform: translateY(10px);
+}
+
+#intro.warp::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 46%, #fff, var(--acc) 30%, transparent 65%);
+  opacity: 0;
+  animation: flash 1.3s .45s forwards;
+  z-index: 5;
+}
+
+@keyframes flash {
+  45% { opacity: .75; }
+  100% { opacity: 0; }
+}
+
+.ifb {
+  display: none;
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: min(56vmin, 420px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  perspective: 900px;
+}
+
+#intro.nogl .ifb {
+  display: block;
+}
+
+#intro.nogl #ic {
+  display: none;
+}
+
+.ifb div {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--acc);
+  transform-style: preserve-3d;
+  animation: r3 9s linear infinite;
+}
+
+.ifb div:nth-child(2) {
+  inset: 12%;
+  opacity: .7;
+  animation-duration: 12s;
+  animation-direction: reverse;
+}
+
+.ifb div:nth-child(3) {
+  inset: 24%;
+  opacity: .5;
+  animation-duration: 7s;
+}
+
+.ifb b {
+  position: absolute;
+  inset: 40%;
+  border-radius: 50%;
+  background: radial-gradient(var(--acc), transparent 70%);
+  filter: blur(4px);
+  animation: breathe 4s ease-in-out infinite;
+}
+
+@keyframes r3 {
+  from { transform: rotateX(68deg) rotateZ(0); }
+  to { transform: rotateX(68deg) rotateZ(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #intro *, #intro::after {
+    animation-duration: .01s !important;
+  }
+}
+
+.sk {
+  background: linear-gradient(90deg, var(--panel2) 0, color-mix(in srgb, var(--ink) 14%, transparent) 50%, var(--panel2) 100%);
+  background-size: 220% 100%;
+  animation: shim 1.4s linear infinite;
+  border-radius: 12px;
+}
+
+@keyframes shim {
+  from { background-position: 120% 0; }
+  to { background-position: -120% 0; }
+}
+
+/* v6 */
+.sbox {
+  height: 66px;
+}
+
+.sbox input {
+  font-size: 19px;
+}
+
+.gs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 clamp(16px, 3vw, 40px) 14px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--panel);
+  backdrop-filter: blur(16px);
+  animation: rise .7s var(--ease) both;
+}
+
+.gs.done {
+  justify-content: center;
+  color: var(--acc);
+}
+
+.gsb {
+  width: 90px;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--line);
+  overflow: hidden;
+  margin-right: 6px;
+}
+
+.gsb i {
+  display: block;
+  height: 100%;
+  background: var(--acc);
+  transition: width .6s var(--ease);
+}
+
+.grid .card.wide[data-id] {
+  grid-column: span 2;
+}
+
+.xw {
+  opacity: 0;
+}
+
+.card:hover .xw, .xw:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .xw {
+    opacity: 1;
+  }
+}
+
+.xw svg {
+  width: 15px !important;
+  height: 15px !important;
+}
+
+.dk:focus-visible {
+  --s: 1.3;
+  outline-offset: 3px;
+}
+
+.sug button .answer {
+  font-weight: 600;
+}
+
+.cmn {
+  white-space: nowrap;
+  font-size: 14px;
+}
+
+.ch .chip, .ch .eyebrow {
+  white-space: nowrap;
+}
+
+.card[data-id=pomodoro] .ct .eyebrow {
+  letter-spacing: .08em;
+}
+
+.card[data-id=calendar] .ct .eyebrow {
+  display: none;
+}
+
+@media (min-width: 1500px) {
+  .card[data-id=calendar] .ct .eyebrow {
+    display: inline;
+  }
+}
+
+@media (max-width: 1100px) {
+  .grid .card.wide[data-id] {
+    grid-column: span 2;
+  }
+}
+
+@media (max-width: 760px) {
+  .grid .card.wide[data-id] {
+    grid-column: span 1;
+  }
+  .sbox {
+    height: 58px;
+  }
+  .sbox input {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  .eng {
+    padding: 7px 9px;
+  }
+  .eng .eng-name {
+    display: none;
   }
 }

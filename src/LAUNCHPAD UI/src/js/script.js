@@ -50,6 +50,15 @@
     h: ['GitHub', 'https://github.com/search?q='],
   };
 
+  const ENG_LOGO = {
+    g: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09a7 7 0 0 1 0-4.18V7.07H2.18A11 11 0 0 0 2.18 16.93l3.66-2.84z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>',
+    d: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10.5" fill="#DE5833"/><path fill="#FFF" d="M15.4 10.6c-.2-2.5-1.6-4.2-3.6-4.2-2.1 0-3.5 1.8-3.5 4.2 0 1.4.4 2.7 1 3.6l-.5 2.4h5.6l-.3-2.1c.9-.9 1.4-2.3 1.3-3.9z"/><path fill="#FFB800" d="M15 11.4c1.3.1 2.7.5 2.9 1.2.2.7-1.1 1.2-2.6 1.2-.8 0-1.4-.2-1.7-.5.3-.7.8-1.4 1.4-1.9z"/><circle cx="11.2" cy="9.4" r=".85" fill="#1E293B"/><circle cx="13.7" cy="9.4" r=".75" fill="#1E293B"/><path fill="#47A83B" d="M9.7 15.8l2.2.9 2.2-.9v1.9l-2.2-.9-2.2.9z"/></svg>',
+    y: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="4.5" width="21" height="15" rx="4.2" fill="#FF0000"/><path fill="#FFF" d="M10 9.1l5.6 2.9L10 14.9z"/></svg>',
+    h: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 1.8A10.2 10.2 0 0 0 8.8 21.7c.5.1.7-.2.7-.5v-1.8c-2.8.6-3.4-1.2-3.4-1.2-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.6 1 1.6 1 .9 1.6 2.4 1.1 3 .8.1-.7.4-1.1.7-1.4-2.3-.3-4.7-1.1-4.7-5 0-1.1.4-2 1-2.7-.1-.3-.5-1.3.1-2.7 0 0 .9-.3 2.8 1a9.6 9.6 0 0 1 5.1 0c1.9-1.3 2.8-1 2.8-1 .6 1.4.2 2.4.1 2.7.7.7 1 1.6 1 2.7 0 3.9-2.4 4.7-4.7 5 .4.3.7 1 .7 2v2.9c0 .3.2.6.7.5A10.2 10.2 0 0 0 12 1.8z"/></svg>',
+    w: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.5"/><path fill="currentColor" d="M6.4 8.2h2.2v.5c-.5.1-.6.2-.4.7l2 5.2 1.3-3.1-.9-2.1c-.2-.5-.4-.6-.8-.7v-.5h2.5v.5c-.4.1-.5.2-.3.7l.7 1.7.7-1.7c.2-.5.1-.6-.3-.7v-.5h1.9v.5c-.4.1-.6.2-.8.7l-.9 2.2 1.2 3 2-5.2c.2-.5.1-.6-.4-.7v-.5h1.9v.5c-.5.1-.7.3-.9.9l-2.6 6.6h-.5l-1.4-3.4-1.5 3.4h-.5L7.3 9.1c-.2-.6-.4-.8-.9-.9z"/></svg>',
+    m: '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#1A73E8" d="M12 2a7 7 0 0 0-5.4 2.6l3.3 2.8A3 3 0 0 1 14.9 8l3.2-2.7A7 7 0 0 0 12 2z"/><path fill="#EA4335" d="M6.6 4.6A7 7 0 0 0 5 9c0 1.4.4 2.7 1.1 3.8l3.8-4.5z"/><path fill="#FBBC05" d="M12 12a3 3 0 0 1-2.1-5.1L6.1 12.8c.9 1.4 2.1 2.8 3.2 4.3l3.6-4.3a3 3 0 0 1-.9.2z"/><path fill="#34A853" d="M12 22c.8-1.5 4.4-5.7 5.9-9.2.6-1.2.9-2.5.9-3.8 0-1.4-.4-2.7-1.1-3.7L9.3 17.1c1 1.4 2 2.9 2.7 4.9z"/></svg>',
+  };
+
   const QUOTES = [
     ['Simplicity is prerequisite for reliability.', 'Edsger W. Dijkstra'],
     ['Make it work, make it right, make it fast.', 'Kent Beck'],
@@ -69,7 +78,14 @@
     gh: '',
     lc: '',
     theme: 'horizon',
-    v: 4,
+    v: 5,
+    intro: 'auto',
+    gs: {},
+    gsHide: false,
+    wide: {},
+    icons: {},
+    mute: false,
+    seeded: false,
     habits: [],
     h24: false,
     f: false,
@@ -110,6 +126,9 @@
   if (!S.owmKey) S.owmKey = DEFAULT_OWM_KEY;
   if (!Array.isArray(S.recentCities)) S.recentCities = [];
   if (!Array.isArray(S.widgets)) S.widgets = [...DEF.widgets];
+  if (!S.wide || typeof S.wide !== 'object') S.wide = {};
+  if (!S.icons || typeof S.icons !== 'object') S.icons = {};
+  if (!S.gs || typeof S.gs !== 'object') S.gs = {};
   if ((S.v || 0) < 3) {
     S.theme = 'horizon';
     S.v = 3;
@@ -121,9 +140,69 @@
     }));
     S.v = 4;
   }
+  if ((S.v || 0) < 5) {
+    if (S.intro === 'full') S.intro = 'auto';
+    if (S.setup) S.gsHide = true;
+    S.v = 5;
+  }
   WIDGETS.forEach(([id]) => {
     if (!S.widgets.find((w) => w.id === id)) S.widgets.push({ id, on: true });
   });
+
+  const GS = [
+    ['task', 'Add a task'],
+    ['search', 'Run a search'],
+    ['focus', 'Try Focus mode'],
+    ['theme', 'Pick a theme'],
+    ['app', 'Add a quick app'],
+  ];
+
+  function mark(k) {
+    if (S.gs && S.gs[k]) return;
+    S.gs = S.gs || {};
+    S.gs[k] = 1;
+    save();
+    renderGS();
+  }
+
+  function renderGS() {
+    const el = document.getElementById('gs');
+    if (!el) return;
+    const n = GS.filter((g) => S.gs[g[0]]).length;
+    if (S.gsHide) {
+      el.innerHTML = '';
+      return;
+    }
+    if (n === GS.length) {
+      el.innerHTML = `<div class="gs done"><span class="eyebrow">All set. You know your way around.</span></div>`;
+      setTimeout(() => {
+        S.gsHide = true;
+        save();
+        const cur = document.getElementById('gs');
+        if (cur) cur.innerHTML = '';
+      }, 3200);
+      return;
+    }
+    el.innerHTML = `<div class="gs"><span class="eyebrow">Get started ${n}/${GS.length}</span><div class="gsb"><i style="width:${(n / GS.length) * 100}%"></i></div>${GS.map(
+      (g) => `<button class="chip ${S.gs[g[0]] ? 'on' : ''}" data-gs="${g[0]}">${S.gs[g[0]] ? '✓ ' : ''}${g[1]}</button>`
+    ).join('')}<button class="ibtn" data-gsx aria-label="Dismiss" style="width:28px;height:28px;margin-left:auto">✕</button></div>`;
+    el.onclick = (e) => {
+      if (e.target.closest('[data-gsx]')) {
+        S.gsHide = true;
+        save();
+        el.innerHTML = '';
+        return;
+      }
+      const b = e.target.closest('[data-gs]');
+      if (!b) return;
+      const k = b.dataset.gs;
+      if (k === 'task') $('#tf input')?.focus();
+      else if (k === 'search') $('#q')?.focus();
+      else if (k === 'focus') openFocus();
+      else if (k === 'theme') openSettings();
+      else if (k === 'app') $('#aa')?.click();
+    };
+  }
 
   const getCache = (k, ttlMs) => {
     try {
@@ -180,16 +259,28 @@
     '<svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9" fill="var(--acc)"/><path d="M9 23l3-9 9-3-3 9z" fill="var(--accink)"/><path d="M12 14l6 6" stroke="var(--acc)" stroke-width="1.6"/></svg>';
 
   const app = $('#app');
+  const _fetch = window.fetch.bind(window);
+  let pend = 0;
+  window.fetch = (...a) => {
+    pend++;
+    document.body.classList.add('busy');
+    return _fetch(...a).finally(() => {
+      if (--pend <= 0) {
+        pend = 0;
+        document.body.classList.remove('busy');
+      }
+    });
+  };
 
   /* ---------------- Horizon dynamic sky ---------------- */
   const SKY = [
     [0, '#04060e', '#0a1126', '#b8c6ff'],
     [4.5, '#0d1030', '#2a2052', '#c9b8ff'],
-    [6, '#2a2a5e', '#c4607a', '#ffc4a8'],
-    [8, '#2b5f94', '#e3a574', '#ffe3b0'],
-    [12, '#0e4a7a', '#3d93bd', '#fff0c2'],
-    [16, '#173f78', '#5b8fb8', '#ffeab0'],
-    [18, '#3a2a6a', '#e0703c', '#ffc98a'],
+    [6, '#22224d', '#834052', '#ffc4a8'],
+    [8, '#1a3a5a', '#684c35', '#ffe3b0'],
+    [12, '#0a3659', '#23556e', '#fff0c2'],
+    [16, '#112e58', '#35536b', '#ffeab0'],
+    [18, '#2c2051', '#894425', '#ffc98a'],
     [19.5, '#161638', '#4b2756', '#ffb99a'],
     [21, '#080b1c', '#141a38', '#c4cffa'],
     [24, '#04060e', '#0a1126', '#b8c6ff'],
@@ -242,6 +333,7 @@
     if (t === S.theme) return;
     S.theme = t;
     save();
+    mark('theme');
     const go = () => {
       applyTheme();
       after && after();
@@ -433,6 +525,16 @@
   }
 
   function finish() {
+    if (!S.seeded && !S.tasks.length) {
+      S.seeded = true;
+      S.tasks = [
+        { id: 1, t: 'Press / and type “+ call mum” to add a task fast', d: false, p: true },
+        { id: 2, t: 'Pin a task with its star', d: false },
+      ];
+      S.habits = [{ id: 3, n: 'Drink water', days: {} }];
+      S.goals = { d: today(), items: [{ id: 4, t: 'Finish one important thing', d: false }] };
+      if (!S.notes) S.notes = 'Welcome to LaunchPad.\n\nThis note saves as you type.\n';
+    }
     if (S.gh || S.lc) {
       const d = S.widgets.find((w) => w.id === 'dev');
       if (d) d.on = true;
@@ -496,11 +598,12 @@
   };
 
   const cardShell = (id, title, acts, inner, cls = '') =>
-    `<section class="card ${cls}" data-id="${id}" aria-label="${title}"><div class="ch" draggable="true"><span class="ct"><svg viewBox="0 0 24 24">${ICO[id] || ''}</svg><span class="eyebrow">${title}</span></span><div class="acts">${acts || ''}</div></div>${inner}</section>`;
+    `<section class="card ${cls} ${S.wide && S.wide[id] ? 'wide' : ''}" data-id="${id}" aria-label="${title}"><div class="ch" draggable="true"><span class="ct"><svg viewBox="0 0 24 24">${ICO[id] || ''}</svg><span class="eyebrow">${title}</span></span><div class="acts">${acts || ''}<button class="ibtn xw" data-xw aria-label="Make wider or narrower" title="Wider / narrower"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/></svg></button></div></div>${inner}</section>`;
 
   const sub = () => {
     const o = S.tasks.filter((t) => !t.d).length;
-    return `${o ? o + (o === 1 ? ' task' : ' tasks') + ' waiting' : 'Nothing waiting'} · ${S.pomo.done} focus ${S.pomo.done === 1 ? 'session' : 'sessions'} today`;
+    const dn = S.tasks.filter((t) => t.d && t.dt === today()).length;
+    return `${o ? o + (o === 1 ? ' task' : ' tasks') + ' waiting' : 'Nothing waiting'}${dn ? ' · ' + dn + ' done today' : ''} · ${S.pomo.done} focus ${S.pomo.done === 1 ? 'session' : 'sessions'}`;
   };
 
   function updateSub() {
@@ -516,14 +619,17 @@
 
   let first = true;
 
+  const engBtnHTML = (id) =>
+    `<span class="eng-ico">${ENG_LOGO[id] || ''}</span><span class="eng-name">${esc(ENG[id][0])}</span>`;
+
   function renderDash() {
     applyTheme();
     first = true;
     const nm = esc(S.name || 'Developer');
     app.innerHTML = `<div class="shell"><header class="top"><div class="brand">${LOGO}<span class="bn">LaunchPad</span></div><div id="ht"></div><span class="sp"></span><div class="pill"><button class="ibtn" id="hp" title="Shortcuts (?)" aria-label="Shortcuts"><b style="font:600 15px var(--f)">?</b></button><button class="ibtn" id="fm" title="Focus mode (F)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg><span class="lb">Focus</span></button><button class="ibtn" id="cmdk" title="Command bar (Ctrl/⌘ K)">${I.search}<span class="kbd">⌘K</span></button><button class="ibtn" id="set" aria-label="Settings" title="Settings">${I.gear}</button></div></header>
       <div class="scroll"><div class="hero"><div class="hl2"><h1>${splitWords(greeting() + ',', 0)} <span class="nm">${splitWords(nm + '.', 3)}</span></h1><p class="sub" id="sub">${sub()}</p></div>
-        <div class="swrap"><div class="sbox"><button class="eng" id="eng" title="Tab switches search engine">${ENG[S.eng][0]}</button><input id="q" type="text" autocomplete="off" spellcheck="false" placeholder="Search or type > for commands" aria-label="Search"><span class="kbd">/</span><button class="ibtn" id="go" aria-label="Search" style="background:var(--acc);color:var(--accink)">${I.arrow}</button></div><div id="sug"></div></div></div>
-      <main class="grid" id="grid"></main></div>
+        <div class="swrap"><div class="sbox"><button class="eng" id="eng" title="Tab switches search engine" aria-label="Search engine: ${esc(ENG[S.eng][0])}">${engBtnHTML(S.eng)}</button><input id="q" type="text" autocomplete="off" spellcheck="false" placeholder="Search or type > for commands" aria-label="Search"><span class="kbd">/</span><button class="ibtn" id="go" aria-label="Search" style="background:var(--acc);color:var(--accink)">${I.arrow}</button></div><div id="sug"></div></div></div>
+      <div id="gs"></div><main class="grid" id="grid"></main></div>
       <nav class="dock" id="apps" aria-label="Quick apps"></nav></div>`;
 
     $('#set').onclick = openSettings;
@@ -539,10 +645,13 @@
     buildGrid();
     renderApps();
     wireSearch();
+    renderGS();
+    setTimeout(() => recap(false), 1800);
 
     const hints = [
       'Search or type > for commands',
       'Try: + buy milk (adds a task)',
+      'Try: 25 * 4 or 100 f to c',
       'Try: > weather (search location)',
       'Tab switches search engine',
     ];
@@ -559,6 +668,50 @@
     requestAnimationFrame(() => {
       first = false;
     });
+  }
+
+  const PRESETS = {
+    work: ['tasks', 'weather', 'pomodoro', 'calendar', 'habits', 'goals', 'notes'],
+    calm: ['weather', 'notes', 'quote', 'calendar'],
+    focus: ['tasks', 'pomodoro', 'goals', 'habits', 'notes'],
+  };
+
+  function applyPreset(k) {
+    const ids = PRESETS[k];
+    S.widgets = [
+      ...ids.map((id) => ({ id, on: true })),
+      ...S.widgets.filter((w) => !ids.includes(w.id)).map((w) => ({ id: w.id, on: w.id === 'time' })),
+    ];
+    save();
+    buildGrid();
+    toast('Layout: ' + k[0].toUpperCase() + k.slice(1));
+  }
+
+  function recap(force) {
+    const d = today();
+    const h = new Date().getHours();
+    if (!force && (h < 18 || S.recapDay === d || $('#modal') || $('#intro') || $('.focus'))) return;
+    const done = S.tasks.filter((t) => t.dt === d).length;
+    const goals = S.goals.items.filter((g) => g.d).length;
+    const hab = S.habits.filter((x) => x.days[dkey(0)]).length;
+    const ses = S.pomo.done;
+    const min = S.pomo.min || 0;
+    if (!force && !(done + goals + hab + ses)) return;
+    S.recapDay = d;
+    save();
+    const line =
+      done + goals + hab + ses === 0
+        ? 'A quiet day. Tomorrow is a fresh page.'
+        : ses >= 4
+          ? 'Deep work day. Properly earned rest.'
+          : done >= 3
+            ? 'Solid progress. Close the laptop guilt-free.'
+            : 'Every bit counts. Nice work.';
+    modal(
+      `<span class="eyebrow">Day recap</span><h2 style="margin:8px 0 4px">${greeting()}, ${esc(
+        S.name || 'Developer'
+      )}.</h2><p class="mute" style="margin-bottom:18px">${line}</p><div class="fstats" style="margin:0 0 18px"><div><b>${done}</b><span>Tasks done</span></div><div><b>${ses}</b><span>Focus sessions</span></div><div><b>${min}m</b><span>Focused</span></div><div><b>${goals}</b><span>Goals hit</span></div><div><b>${hab}</b><span>Habits ticked</span></div></div><div class="row" style="justify-content:flex-end"><button class="btn pri" data-close>Nice</button></div>`
+    );
   }
 
   function shortcuts() {
@@ -628,6 +781,16 @@
       moveW(a, b);
       buildGrid();
     });
+
+    g.onclick = (e) => {
+      const b = e.target.closest('[data-xw]');
+      if (!b) return;
+      const c = b.closest('.card');
+      S.wide = S.wide || {};
+      S.wide[c.dataset.id] = !S.wide[c.dataset.id];
+      save();
+      c.classList.toggle('wide');
+    };
 
     g.onmousemove = (e) => {
       const c = e.target.closest('.card');
@@ -1025,19 +1188,25 @@
           }
         }
 
-        b.className = 'mute';
-        b.innerHTML = 'Loading forecast…';
+        b.className = '';
+        b.style.cssText = 'flex:1;display:flex;flex-direction:column;min-height:0';
+        b.innerHTML = `<div class="sk" style="height:46px;width:62%"></div><div class="sk" style="height:12px;width:85%;margin:14px 0"></div><div class="row" style="gap:8px;margin-top:auto">${'<div class="sk" style="height:56px;flex:1"></div>'.repeat(4)}</div>`;
         refBtn?.classList.add('spin');
 
+        const ac = new AbortController();
+        const to = setTimeout(() => ac.abort(), 9000);
         try {
           const [curRes, fcRes] = await Promise.all([
             fetch(
-              `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${encodeURIComponent(apiKey)}&units=metric`
+              `https://api.openweathermap.org/data/2.5/weather?lat=${lat}&lon=${lon}&appid=${encodeURIComponent(apiKey)}&units=metric`,
+              { signal: ac.signal }
             ),
             fetch(
-              `https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&appid=${encodeURIComponent(apiKey)}&units=metric`
+              `https://api.openweathermap.org/data/2.5/forecast?lat=${lat}&lon=${lon}&appid=${encodeURIComponent(apiKey)}&units=metric`,
+              { signal: ac.signal }
             ),
           ]);
+          clearTimeout(to);
           const cur = await curRes.json();
           const forecast = await fcRes.json();
 
@@ -1064,8 +1233,12 @@
           setCache(cacheKey, cache);
           render();
         } catch (e) {
+          clearTimeout(to);
           b.className = 'mute';
-          b.innerHTML = `Couldn't load weather (${esc(e.message)}).<br><button class="chip" style="margin-top:10px" data-retry>Retry</button> <button class="chip" style="margin-top:10px" data-city-err>Search location</button>`;
+          const msg = ac.signal.aborted
+            ? 'The forecast is taking too long. Slow connection?'
+            : e.message;
+          b.innerHTML = `Couldn't load weather (${esc(msg)}).<br><button class="chip" style="margin-top:10px" data-retry>Retry</button> <button class="chip" style="margin-top:10px" data-city-err>Search location</button>`;
           $('[data-retry]', b)?.addEventListener('click', () => load(true));
           $('[data-city-err]', b)?.addEventListener('click', () => openCitySearch(() => load(true)));
         } finally {
@@ -1120,6 +1293,7 @@
         newId = Date.now();
         S.tasks.unshift({ id: newId, t: i.value.trim(), d: false });
         i.value = '';
+        mark('task');
         save();
         draw();
       };
@@ -1161,7 +1335,12 @@
           t.p = !t.p;
         } else if (e.target.classList.contains('cb')) {
           t.d = !t.d;
-          if (t.d) burstEl(e.target);
+          if (t.d) {
+            t.dt = today();
+            burstEl(e.target);
+          } else {
+            delete t.dt;
+          }
         } else {
           return;
         }
@@ -1209,6 +1388,7 @@
   const pLeft = () => (S.pomo.end ? Math.max(0, Math.round((S.pomo.end - Date.now()) / 1000)) : S.pomo.left);
 
   const beep = () => {
+    if (S.mute) return;
     try {
       const a = new AudioContext();
       const o = a.createOscillator();
@@ -1314,6 +1494,7 @@
 
   function openFocus() {
     if ($('.focus')) return;
+    mark('focus');
     const o = document.createElement('div');
     o.className = 'focus';
     let dirty = false;
@@ -1516,6 +1697,7 @@
       const t = S.tasks.find((x) => x.id == l.dataset.t);
       if (!t) return;
       t.d = true;
+      t.dt = today();
       dirty = true;
       burstEl(e.target, 18);
       save();
@@ -1796,7 +1978,7 @@
         'Developer stats',
         `${S.gh ? `<a class="chip" target="_blank" rel="noopener" href="https://github.com/${esc(S.gh)}">@${esc(S.gh)}</a>` : ''}${S.gh || S.lc ? `<button class="ibtn" data-ref aria-label="Refresh developer stats" title="Refresh">${I.ref}</button>` : ''}`,
         S.gh || S.lc
-          ? `<div id="db" class="mute">Fetching public stats…</div>`
+          ? `<div id="db"><div class="sk" style="height:44px;margin-bottom:12px"></div><div class="sk" style="height:48px"></div></div>`
           : `<div class="empty">Add your GitHub or LeetCode username in Settings to see live stats here.<br><br><button class="btn sm" data-open-set>Open settings</button></div>`
       ),
     mount(c) {
@@ -1938,18 +2120,19 @@
     const el = $('#apps');
     if (!el) return;
     el.className = 'dock' + (appEdit ? ' edit' : '');
-    const fav = (u) => {
+    const host = (u) => {
       try {
-        return 'https://www.google.com/s2/favicons?sz=64&domain=' + encodeURIComponent(new URL(u).hostname);
+        return new URL(u).hostname;
       } catch (e) {
         return '';
       }
     };
+    const fav = (u) => S.icons[host(u)] || 'https://www.google.com/s2/favicons?sz=64&domain=' + encodeURIComponent(host(u));
 
     el.innerHTML = `<div class="sc">${S.apps
       .map(
         (a, i) =>
-          `<a class="dk" data-l="${esc(a[0])}" data-initial="${esc((a[0][0] || '?').toUpperCase())}" href="${esc(a[1])}" target="_blank" rel="noopener"><img src="${fav(a[1])}" alt=""><button class="x" data-rm="${i}" aria-label="Remove ${esc(a[0])}">${I.x}</button></a>`
+          `<a class="dk" data-i="${i}" draggable="true" data-l="${esc(a[0])}" data-initial="${esc((a[0][0] || '?').toUpperCase())}" href="${esc(a[1])}" target="_blank" rel="noopener"><img src="${fav(a[1])}" alt=""><button class="x" data-rm="${i}" aria-label="Remove ${esc(a[0])}">${I.x}</button></a>`
       )
       .join('')}</div><span class="dsep"></span><button class="dk ctl" id="aa" data-l="Add app">${I.plus.replace(
       '<svg',
@@ -1981,6 +2164,55 @@
         renderApps();
       };
     });
+
+    S.apps.forEach((a) => {
+      const h = host(a[1]);
+      if (!h || S.icons[h]) return;
+      try {
+        const im = new Image();
+        im.crossOrigin = 'anonymous';
+        im.onload = () => {
+          try {
+            const cv = document.createElement('canvas');
+            cv.width = cv.height = 64;
+            cv.getContext('2d').drawImage(im, 0, 0, 64, 64);
+            S.icons[h] = cv.toDataURL('image/png');
+            save();
+          } catch (e) {}
+        };
+        im.src = 'https://www.google.com/s2/favicons?sz=64&domain=' + encodeURIComponent(h);
+      } catch (e) {}
+    });
+
+    let dfrom = null;
+    $$('.sc .dk', el).forEach((a) => {
+      a.ondragstart = (e) => {
+        dfrom = +a.dataset.i;
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', String(dfrom));
+      };
+      a.ondragover = (e) => e.preventDefault();
+      a.ondrop = (e) => {
+        e.preventDefault();
+        const to = +a.dataset.i;
+        if (dfrom == null || dfrom === to) return;
+        const [m] = S.apps.splice(dfrom, 1);
+        S.apps.splice(to, 0, m);
+        dfrom = null;
+        save();
+        renderApps();
+      };
+    });
+
+    el.setAttribute('role', 'toolbar');
+    el.onkeydown = (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      const f = [...el.querySelectorAll('a.dk,button.dk')];
+      const i = f.indexOf(document.activeElement);
+      if (i < 0) return;
+      e.preventDefault();
+      f[(i + (e.key === 'ArrowRight' ? 1 : -1) + f.length) % f.length].focus();
+    };
 
     const items = $$('.dk', el);
     el.onmousemove = (e) => {
@@ -2023,6 +2255,7 @@
             }
             S.apps.push([n, u]);
             save();
+            mark('app');
             closeModal();
             renderApps();
           };
@@ -2071,7 +2304,17 @@
         <label class="f"><span class="eyebrow">OpenWeatherMap API key</span><input type="text" id="sowm" value="${esc(S.owmKey || DEFAULT_OWM_KEY)}" placeholder="${DEFAULT_OWM_KEY}" autocomplete="off"></label>
         <div class="sec eyebrow">Appearance</div>${themeHTML()}
         <div class="sec eyebrow">Widgets · drag to reorder</div>${widgetsHTML()}
-        <div class="sec eyebrow">Your data</div><div class="row" style="flex-wrap:wrap"><button class="btn sm" id="ex">Export backup</button><button class="btn sm" id="im">Import backup</button><button class="btn sm" id="rs" style="color:#ff6b6b">Reset everything</button></div>
+        <div class="sec eyebrow">Layout</div>
+        <div class="row" style="flex-wrap:wrap;margin-bottom:6px">${['work', 'calm', 'focus']
+          .map((k) => `<button class="chip" data-preset="${k}">${k[0].toUpperCase() + k.slice(1)}</button>`)
+          .join('')}</div>
+        <div class="sec eyebrow">Intro animation</div>
+        <div class="row" style="flex-wrap:wrap;margin-bottom:6px">${[['auto', 'Entry & 30m idle'], ['full', 'Always 3D'], ['quick', 'Quick'], ['off', 'Off']]
+          .map((x) => `<button class="chip ${(S.intro || 'auto') === x[0] ? 'on' : ''}" data-intro="${x[0]}">${x[1]}</button>`)
+          .join('')}</div>
+        <div class="sec eyebrow">Sounds</div>
+        <div class="row"><button class="chip ${S.mute ? '' : 'on'}" id="snd">${S.mute ? 'Muted' : 'On'}</button><span class="mute" style="font-size:13px">Timer chime and launch whoosh</span></div>
+        <div class="sec eyebrow">Your data</div><div class="row" style="flex-wrap:wrap"><button class="btn sm" id="ri">Replay intro</button><button class="btn sm" id="ex">Export backup</button><button class="btn sm" id="im">Import backup</button><button class="btn sm" id="rs" style="color:#ff6b6b">Reset everything</button></div>
         <div class="row" style="justify-content:flex-end;margin-top:28px"><button class="btn pri" data-close>Done</button></div></aside>`;
 
       const sv = () => {
@@ -2095,6 +2338,36 @@
       wireWidgets(s, (toggleOnly) => {
         if (!toggleOnly) draw();
       });
+
+      $$('[data-preset]', s).forEach((b) => {
+        b.onclick = () => {
+          sv();
+          applyPreset(b.dataset.preset);
+          draw();
+        };
+      });
+
+      $('#snd', s).onclick = () => {
+        S.mute = !S.mute;
+        save();
+        sv();
+        draw();
+      };
+
+      $$('[data-intro]', s).forEach((b) => {
+        b.onclick = () => {
+          S.intro = b.dataset.intro;
+          save();
+          sv();
+          draw();
+          toast('Intro: ' + b.textContent);
+        };
+      });
+
+      $('#ri', s).onclick = () => {
+        closeModal();
+        runIntro({ first: true, replay: true });
+      };
 
       $('#ex', s).onclick = () => {
         const a = document.createElement('a');
@@ -2126,6 +2399,7 @@
           (m) => {
             $('#rr', m).onclick = () => {
               localStorage.removeItem(KEY);
+              localStorage.removeItem(IDLE_KEY);
               location.reload();
             };
           }
@@ -2154,6 +2428,21 @@
       ...THEMES.map((t) => ({ l: 'Switch theme: ' + t[1], k: 'theme', run: () => setTheme(t[0]) })),
       { l: 'Enter focus mode', k: 'action', run: openFocus },
       { l: 'Open settings', k: 'action', run: openSettings },
+      ...['work', 'calm', 'focus'].map((k) => ({
+        l: 'Layout: ' + k[0].toUpperCase() + k.slice(1),
+        k: 'layout',
+        run: () => applyPreset(k),
+      })),
+      { l: "Show today's recap", k: 'action', run: () => recap(true) },
+      {
+        l: S.mute ? 'Turn sounds on' : 'Mute sounds',
+        k: 'action',
+        run: () => {
+          S.mute = !S.mute;
+          save();
+          toast(S.mute ? 'Sounds muted' : 'Sounds on');
+        },
+      },
       { l: 'Keyboard shortcuts', k: 'action', run: shortcuts },
       {
         l: 'Toggle °C / °F',
@@ -2175,6 +2464,125 @@
       },
     ];
 
+    const PFX = {
+      y: ['YouTube', 'https://www.youtube.com/results?search_query=', ENG_LOGO.y],
+      yt: ['YouTube', 'https://www.youtube.com/results?search_query=', ENG_LOGO.y],
+      gh: ['GitHub', 'https://github.com/search?q=', ENG_LOGO.h],
+      d: ['DuckDuckGo', 'https://duckduckgo.com/?q=', ENG_LOGO.d],
+      g: ['Google', 'https://www.google.com/search?q=', ENG_LOGO.g],
+      w: ['Wikipedia', 'https://en.wikipedia.org/w/index.php?search=', ENG_LOGO.w],
+      m: ['Maps', 'https://www.google.com/maps/search/?api=1&query=', ENG_LOGO.m],
+    };
+
+    const UN = {
+      length: { m: 1, km: 1000, cm: 0.01, mm: 0.001, mi: 1609.344, ft: 0.3048, in: 0.0254, yd: 0.9144 },
+      mass: { kg: 1, g: 0.001, lb: 0.45359237, oz: 0.0283495, st: 6.35029 },
+      volume: { l: 1, ml: 0.001, gal: 3.78541, cup: 0.236588 },
+    };
+
+    const fmtN = (n) => (Number.isInteger(n) ? String(n) : String(+n.toPrecision(8)));
+
+    const tryCalc = (v) => {
+      if (!/^[\d\s+\-*/().%^,]+$/.test(v) || !/[+\-*/^%]/.test(v) || !/\d/.test(v)) return null;
+      const src = v.replace(/,/g, '');
+      const tok = [];
+      let i = 0;
+      while (i < src.length) {
+        if (/\s/.test(src[i])) {
+          i++;
+          continue;
+        }
+        if (/[\d.]/.test(src[i])) {
+          let numStr = '';
+          while (i < src.length && /[\d.]/.test(src[i])) numStr += src[i++];
+          const val = Number(numStr);
+          if (!Number.isFinite(val)) return null;
+          if (src[i] === '%') {
+            i++;
+            tok.push({ t: 'n', v: val / 100 });
+          } else {
+            tok.push({ t: 'n', v: val });
+          }
+          continue;
+        }
+        if ('+-*/^()'.includes(src[i])) {
+          tok.push({ t: src[i], v: src[i] });
+          i++;
+          continue;
+        }
+        return null;
+      }
+      let p = 0;
+      const peek = () => tok[p];
+      const next = () => tok[p++];
+      const expr = () => {
+        let left = term();
+        while (peek() && (peek().t === '+' || peek().t === '-')) {
+          const op = next().t;
+          const right = term();
+          left = op === '+' ? left + right : left - right;
+        }
+        return left;
+      };
+      const term = () => {
+        let left = power();
+        while (peek() && (peek().t === '*' || peek().t === '/')) {
+          const op = next().t;
+          const right = power();
+          left = op === '*' ? left * right : left / right;
+        }
+        return left;
+      };
+      const power = () => {
+        const base = unary();
+        if (peek() && peek().t === '^') {
+          next();
+          return Math.pow(base, power());
+        }
+        return base;
+      };
+      const unary = () => {
+        if (peek() && (peek().t === '+' || peek().t === '-')) {
+          const op = next().t;
+          return op === '-' ? -unary() : unary();
+        }
+        return primary();
+      };
+      const primary = () => {
+        const cur = next();
+        if (!cur) throw new Error('eof');
+        if (cur.t === 'n') return cur.v;
+        if (cur.t === '(') {
+          const val = expr();
+          if (!next() || tok[p - 1].t !== ')') throw new Error('paren');
+          return val;
+        }
+        throw new Error('tok');
+      };
+      try {
+        const res = expr();
+        if (p !== tok.length) return null;
+        return typeof res === 'number' && Number.isFinite(res) ? fmtN(res) : null;
+      } catch (e) {
+        return null;
+      }
+    };
+
+    const tryConv = (v) => {
+      const m = v.toLowerCase().match(/^(-?[\d.]+)\s*°?([a-z]+)\s+(?:to|in|->)\s+°?([a-z]+)$/);
+      if (!m) return null;
+      const n = +m[1];
+      const a = m[2];
+      const b = m[3];
+      const T = { c: (x) => x, f: (x) => ((x - 32) * 5) / 9, k: (x) => x - 273.15 };
+      const U = { c: (x) => x, f: (x) => (x * 9) / 5 + 32, k: (x) => x + 273.15 };
+      if (T[a] && U[b] && a !== b) return fmtN(U[b](T[a](n))) + ' °' + b.toUpperCase();
+      for (const f of Object.values(UN)) {
+        if (f[a] && f[b]) return fmtN((n * f[a]) / f[b]) + ' ' + b;
+      }
+      return null;
+    };
+
     const isUrl = (v) => /^(https?:\/\/)?([\w-]+\.)+[a-z]{2,}(\/\S*)?$/i.test(v) || /^localhost(:\d+)?/i.test(v);
     const openUrl = (u) => window.open(u, '_blank', 'noopener');
 
@@ -2191,6 +2599,7 @@
             k: 'task',
             run: () => {
               S.tasks.unshift({ id: Date.now(), t: v.slice(1).trim(), d: false });
+              mark('task');
               save();
               buildGrid();
               toast('Task added');
@@ -2199,19 +2608,39 @@
         ];
       } else if (v) {
         const lv = v.toLowerCase();
+        const cc = tryCalc(v) ?? tryConv(v);
+        if (cc) items.push({ l: '= ' + cc, k: 'answer', keep: cc.split(' ')[0], run: () => {} });
+        const pm = v.match(/^([a-z]{1,2})\s+(.+)$/i);
+        if (pm && PFX[pm[1].toLowerCase()]) {
+          const p = PFX[pm[1].toLowerCase()];
+          items.push({
+            l: `${p[0]} for “${pm[2]}”`,
+            k: 'search',
+            ico: p[2],
+            run: () => {
+              mark('search');
+              openUrl(p[1] + encodeURIComponent(pm[2]));
+            },
+          });
+        }
         if (isUrl(v)) {
           items.push({
             l: 'Go to ' + v,
             k: 'open',
-            run: () => openUrl(/^https?:\/\//i.test(v) ? v : 'https://' + v),
+            run: () => {
+              mark('search');
+              openUrl(/^https?:\/\//i.test(v) ? v : 'https://' + v);
+            },
           });
         }
         items.push({
           l: `Search ${ENG[S.eng][0]} for “${v}”`,
           k: 'search',
+          ico: ENG_LOGO[S.eng],
           run: () => {
             S.recent = [v, ...(S.recent || []).filter((x) => x !== v)].slice(0, 6);
             save();
+            mark('search');
             openUrl(ENG[S.eng][1] + encodeURIComponent(v));
           },
         });
@@ -2227,6 +2656,7 @@
         items = (S.recent || []).slice(0, 5).map((r) => ({
           l: r,
           k: 'recent',
+          ico: ENG_LOGO[S.eng],
           run: () => openUrl(ENG[S.eng][1] + encodeURIComponent(r)),
         }));
       }
@@ -2240,7 +2670,9 @@
           ? `<div class="sug" role="listbox">${items
               .map(
                 (it, i) =>
-                  `<button class="${i === idx ? 'on' : ''}" data-i="${i}"><span>${esc(it.l)}</span><small>${esc(it.k)}</small></button>`
+                  `<button class="${i === idx ? 'on' : ''}" data-i="${i}"><span class="sug-lbl">${
+                    it.ico ? `<span class="sug-ico">${it.ico}</span>` : ''
+                  }<span>${esc(it.l)}</span></span><small class="${esc(it.k)}">${esc(it.k)}</small></button>`
               )
               .join('')}</div>`
           : '';
@@ -2256,7 +2688,7 @@
       const it = items[i];
       if (!it) return;
       it.run();
-      q.value = '';
+      q.value = it.keep || '';
       items = [];
       draw();
     };
@@ -2268,6 +2700,15 @@
         items = [];
         draw();
       }, 150);
+
+    const cycleEng = () => {
+      const k = Object.keys(ENG);
+      S.eng = k[(k.indexOf(S.eng) + 1) % k.length];
+      save();
+      const btn = $('#eng');
+      btn.innerHTML = engBtnHTML(S.eng);
+      btn.setAttribute('aria-label', 'Search engine: ' + ENG[S.eng][0]);
+    };
 
     q.onkeydown = (e) => {
       if (e.key === 'ArrowDown') {
@@ -2287,25 +2728,18 @@
         q.blur();
       } else if (e.key === 'Tab' && !items.some((i) => i.k === 'theme')) {
         e.preventDefault();
-        const k = Object.keys(ENG);
-        S.eng = k[(k.indexOf(S.eng) + 1) % k.length];
-        save();
-        $('#eng').textContent = ENG[S.eng][0];
+        cycleEng();
         build();
       }
     };
 
-    $('#eng').onclick = () => {
-      const k = Object.keys(ENG);
-      S.eng = k[(k.indexOf(S.eng) + 1) % k.length];
-      save();
-      $('#eng').textContent = ENG[S.eng][0];
-    };
+    $('#eng').onclick = cycleEng;
     $('#go').onclick = () => run(0);
   }
 
   /* ---------------- Global Keyboard Shortcuts ---------------- */
   document.addEventListener('keydown', (e) => {
+    if ($('#intro')) return;
     const typing = /INPUT|TEXTAREA/.test(document.activeElement.tagName);
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k' && S.setup) {
       e.preventDefault();
@@ -2326,6 +2760,526 @@
     }
   });
 
+  /* ---------------- Intro: 3D Launch Sequence ---------------- */
+  const THREE_URL = 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+  async function buildScene(canvas, acc) {
+    const THREE = await import(THREE_URL);
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.setClearColor(0x000000, 0);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 200);
+    const col = new THREE.Color(acc);
+    const white = new THREE.Color(0xffffff);
+    const root = new THREE.Group();
+    scene.add(root);
+
+    const ico = new THREE.IcosahedronGeometry(1.5, 2);
+    const edges = new THREE.LineSegments(
+      new THREE.EdgesGeometry(ico, 1),
+      new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.2 })
+    );
+    const pts = new THREE.Points(
+      ico,
+      new THREE.PointsMaterial({
+        color: col,
+        size: 0.05,
+        transparent: true,
+        opacity: 0.9,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false,
+      })
+    );
+    const glowMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: { c: { value: col }, t: { value: 0 }, k: { value: 0 } },
+      vertexShader:
+        'varying vec3 n;varying vec3 v;void main(){n=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(position,1.);v=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}',
+      fragmentShader:
+        'varying vec3 n;varying vec3 v;uniform vec3 c;uniform float t;uniform float k;void main(){float f=pow(1.-max(dot(n,v),0.),2.2);float a=f*(.85+.25*sin(t*1.6))*(.25+.75*k);gl_FragColor=vec4(c*a*1.4,a);}',
+    });
+    const glow = new THREE.Mesh(new THREE.SphereGeometry(1.46, 48, 48), glowMat);
+    const core = new THREE.Group();
+    core.add(edges, pts, glow);
+    root.add(core);
+
+    const rings = [];
+    [
+      [2.25, 0.55, 0.2],
+      [2.85, -0.35, -0.5],
+      [3.5, 0.15, 0.9],
+    ].forEach(([r, tx, tz], i) => {
+      const tilt = new THREE.Group();
+      tilt.rotation.set(tx + 1.1, 0, tz);
+      const spin = new THREE.Group();
+      tilt.add(spin);
+      spin.add(
+        new THREE.Mesh(
+          new THREE.TorusGeometry(r, 0.007, 8, 220),
+          new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.45 })
+        )
+      );
+      const sat = new THREE.Mesh(
+        new THREE.SphereGeometry(0.07 + i * 0.01, 16, 16),
+        new THREE.MeshBasicMaterial({ color: i === 0 ? white : col })
+      );
+      sat.position.set(r, 0, 0);
+      spin.add(sat);
+      const trail = new THREE.Mesh(
+        new THREE.RingGeometry(r - 0.012, r + 0.012, 64, 1, 0, 0.9),
+        new THREE.MeshBasicMaterial({
+          color: col,
+          transparent: true,
+          opacity: 0.7,
+          side: THREE.DoubleSide,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      );
+      trail.rotation.z = -0.9;
+      spin.add(trail);
+      root.add(tilt);
+      rings.push({ spin, sp: (0.5 - i * 0.14) * (i % 2 ? -1 : 1) });
+    });
+
+    const N = 1800;
+    const pos = new Float32Array(N * 3);
+    for (let i = 0; i < N; i++) {
+      const r = 7 + Math.random() * 40;
+      const th = Math.random() * 6.2832;
+      const ph = Math.acos(2 * Math.random() - 1);
+      pos[i * 3] = r * Math.sin(ph) * Math.cos(th);
+      pos[i * 3 + 1] = r * Math.sin(ph) * Math.sin(th);
+      pos[i * 3 + 2] = r * Math.cos(ph);
+    }
+    const sg = new THREE.BufferGeometry();
+    sg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const stars = new THREE.Points(
+      sg,
+      new THREE.PointsMaterial({ color: 0xffffff, size: 0.06, transparent: true, opacity: 0.85, depthWrite: false })
+    );
+    scene.add(stars);
+
+    const pulses = [];
+    const pulse = () => {
+      const m = new THREE.Mesh(
+        new THREE.RingGeometry(1.6, 1.64, 128),
+        new THREE.MeshBasicMaterial({
+          color: col,
+          transparent: true,
+          opacity: 0.9,
+          side: THREE.DoubleSide,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false,
+        })
+      );
+      scene.add(m);
+      pulses.push({ m, a: 0 });
+    };
+
+    let w = 1;
+    let h = 1;
+    let baseZ = 7;
+    const size = () => {
+      w = canvas.clientWidth || innerWidth;
+      h = canvas.clientHeight || innerHeight;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      baseZ = w / h < 0.8 ? 11 : w / h < 1.2 ? 9 : 7.4;
+      camera.updateProjectionMatrix();
+    };
+    size();
+    addEventListener('resize', size);
+
+    let mx = 0;
+    let my = 0;
+    let vx = 0.0022;
+    let vy = 0.0008;
+    let drag = false;
+    let lx = 0;
+    let ly = 0;
+    let moved = 0;
+    let kick = 0;
+    let prog = 0;
+    let warp = 0;
+    let raf = 0;
+    let last = performance.now();
+    let T = 0;
+    const red = matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+    canvas.addEventListener('pointerdown', (e) => {
+      drag = true;
+      moved = 0;
+      lx = e.clientX;
+      ly = e.clientY;
+      canvas.classList.add('dg');
+      canvas.setPointerCapture(e.pointerId);
+    });
+    canvas.addEventListener('pointermove', (e) => {
+      mx = (e.clientX / w - 0.5) * 2;
+      my = (e.clientY / h - 0.5) * 2;
+      if (!drag) return;
+      const dx = e.clientX - lx;
+      const dy = e.clientY - ly;
+      lx = e.clientX;
+      ly = e.clientY;
+      moved += Math.abs(dx) + Math.abs(dy);
+      vx = dx * 0.0045;
+      vy = dy * 0.0045;
+      root.rotation.y += dx * 0.006;
+      root.rotation.x += dy * 0.006;
+    });
+    const up = () => {
+      if (!drag) return;
+      drag = false;
+      canvas.classList.remove('dg');
+      if (moved < 6) {
+        pulse();
+        kick = 1;
+      }
+    };
+    canvas.addEventListener('pointerup', up);
+    canvas.addEventListener('pointercancel', up);
+
+    const tick = (now) => {
+      raf = requestAnimationFrame(tick);
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
+      T += dt;
+      const sp = red ? 0.3 : 1;
+      if (!drag) {
+        root.rotation.y += vx;
+        root.rotation.x += vy;
+        vx += (0.0022 - vx) * 0.02;
+        vy += (0.0008 - vy) * 0.02;
+        root.rotation.x *= 0.998;
+      }
+      const build = 0.55 + 0.45 * prog;
+      root.scale.setScalar(build * (1 + kick * 0.12) * (1 + warp * 1.5));
+      kick *= 0.9;
+      edges.material.opacity = 0.2 + 0.4 * prog;
+      glowMat.uniforms.t.value = T;
+      glowMat.uniforms.k.value = prog;
+      rings.forEach((r) => {
+        r.spin.rotation.z += r.sp * dt * sp * (1 + warp * 6);
+      });
+      stars.rotation.y += dt * 0.02 * sp * (1 + warp * 30);
+      stars.rotation.x += dt * 0.006 * sp;
+      for (let i = pulses.length - 1; i >= 0; i--) {
+        const p = pulses[i];
+        p.a += dt;
+        const k = p.a / 1.8;
+        p.m.scale.setScalar(1 + k * 4.5);
+        p.m.material.opacity = 0.9 * (1 - k);
+        p.m.quaternion.copy(camera.quaternion);
+        if (k >= 1) {
+          scene.remove(p.m);
+          p.m.geometry.dispose();
+          p.m.material.dispose();
+          pulses.splice(i, 1);
+        }
+      }
+      const z = baseZ - warp * (baseZ + 6);
+      const fov = 50 + warp * 45;
+      camera.position.set(mx * 0.5 * (1 - warp), -my * 0.35 * (1 - warp), z);
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+      camera.lookAt(0, 0, 0);
+      renderer.render(scene, camera);
+    };
+    raf = requestAnimationFrame(tick);
+    const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+    return {
+      setProgress: (p) => {
+        prog = p;
+      },
+      pulse: () => {
+        pulse();
+        kick = 1;
+      },
+      launch: (ms) =>
+        new Promise((res) => {
+          const t0 = performance.now();
+          const f = (n) => {
+            const k = Math.min(1, (n - t0) / ms);
+            warp = ease(k);
+            if (k < 1) requestAnimationFrame(f);
+            else res();
+          };
+          requestAnimationFrame(f);
+        }),
+      dispose: () => {
+        cancelAnimationFrame(raf);
+        removeEventListener('resize', size);
+        renderer.dispose();
+      },
+    };
+  }
+
+  function whoosh() {
+    if (S.mute) return;
+    try {
+      const ctx = new AudioContext();
+      const len = ctx.sampleRate * 1.2;
+      const b = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = b.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+      const src = ctx.createBufferSource();
+      src.buffer = b;
+      const f = ctx.createBiquadFilter();
+      f.type = 'bandpass';
+      f.Q.value = 1.2;
+      f.frequency.setValueAtTime(180, ctx.currentTime);
+      f.frequency.exponentialRampToValueAtTime(3600, ctx.currentTime + 1);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.09, ctx.currentTime + 0.6);
+      g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.2);
+      src.connect(f);
+      f.connect(g);
+      g.connect(ctx.destination);
+      src.start();
+      setTimeout(() => ctx.close().catch(() => {}), 1500);
+    } catch (e) {}
+  }
+
+  const hideBoot = () => {
+    const b = document.getElementById('boot');
+    if (b) {
+      b.classList.add('out');
+      setTimeout(() => b.remove(), 600);
+    }
+  };
+
+  function runIntro({ first: isFirst, replay, start }) {
+    if ($('#intro')) return;
+    const reduced = matchMedia('(prefers-reduced-motion:reduce)').matches;
+    const ov = document.createElement('div');
+    ov.id = 'intro';
+    ov.innerHTML = `<canvas id="ic" aria-label="Interactive 3D orb. Drag to rotate, click to send a pulse."></canvas><div class="ifb" aria-hidden="true"><div></div><div></div><div></div><b></b></div>
+      <div class="itop"><div class="brand">${LOGO}<span>LaunchPad</span></div><button class="chip" id="iskip">Skip</button></div>
+      <div class="ibot"><div><div class="eyebrow">Initialising</div><div class="ih">Your desk, ready for launch.</div><div class="ipct"><span id="ip">0</span><small>%</small></div><div class="ist" id="is">Waking the engines</div></div>
+        <div class="iright"><button class="btn pri ienter" id="ien" hidden>Enter LaunchPad ${I.arrow}</button><div class="ihint" id="ihn">Drag the orb · click to pulse</div></div></div>
+      <div class="iline"><i id="il"></i></div>`;
+    document.body.appendChild(ov);
+    setTimeout(hideBoot, 60);
+
+    const quick = !isFirst;
+    let scene = null;
+    let target = 0.18;
+    let shown = 0;
+    let ready = false;
+    let launched = false;
+    let started = false;
+    let raf;
+    const t0 = performance.now();
+    const minMs = quick ? 1300 : 3200;
+    const acc = getComputedStyle(document.body).getPropertyValue('--acc').trim() || '#ffd9a0';
+
+    const done = () => {
+      if (started) return;
+      started = true;
+      if (!replay && start) start();
+    };
+
+    const msgs = [
+      [0.25, 'Waking the engines'],
+      [0.5, 'Loading typography'],
+      [0.8, 'Building the scene'],
+      [1, 'Restoring your desk'],
+    ];
+
+    document.fonts.ready.then(() => {
+      target = Math.max(target, 0.5);
+    });
+
+    buildScene($('#ic', ov), acc)
+      .then((sc) => {
+        scene = sc;
+        target = Math.max(target, 0.85);
+      })
+      .catch(() => {
+        ov.classList.add('nogl');
+        $('#ihn', ov).textContent = '3D unavailable · using lite mode';
+        target = Math.max(target, 0.85);
+      });
+
+    setTimeout(() => {
+      if (!scene && !launched && $('#intro')) {
+        $('#ihn', ov).textContent = 'Slow connection · still fetching 3D';
+      }
+    }, 3500);
+    setTimeout(() => {
+      if (scene || ov.classList.contains('nogl')) target = 1;
+    }, quick ? 600 : 1800);
+    setTimeout(() => {
+      if (!scene && $('#intro')) {
+        ov.classList.add('nogl');
+        $('#ihn', ov).textContent = '3D skipped · slow connection';
+      }
+      target = 1;
+    }, 9000);
+
+    const key = (e) => {
+      if (!$('#intro')) {
+        document.removeEventListener('keydown', key);
+        return;
+      }
+      if (ready && !launched && !quick && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault();
+        launch();
+      }
+    };
+    document.addEventListener('keydown', key);
+
+    const launch = async () => {
+      if (launched) return;
+      launched = true;
+      cancelAnimationFrame(raf);
+      document.removeEventListener('keydown', key);
+      ov.classList.add('warp');
+      if (!reduced) whoosh();
+      if (scene && !reduced) {
+        setTimeout(done, 700);
+        await scene.launch(1300);
+      } else {
+        setTimeout(done, 150);
+        await new Promise((r) => setTimeout(r, 350));
+      }
+      ov.classList.add('gone');
+      setTimeout(() => {
+        scene && scene.dispose();
+        ov.remove();
+      }, 750);
+    };
+
+    const loop = () => {
+      raf = requestAnimationFrame(loop);
+      const cap = Math.min(target, (performance.now() - t0) / minMs);
+      shown += (cap - shown) * 0.07;
+      if (cap >= 1 && shown > 0.985) shown = 1;
+      $('#ip', ov).textContent = Math.round(shown * 100);
+      $('#il', ov).style.width = shown * 100 + '%';
+      const m = msgs.find((x) => shown < x[0]);
+      $('#is', ov).textContent = shown >= 1 ? 'Ready for launch' : m ? m[1] : 'Ready';
+      scene && scene.setProgress(shown);
+      if (shown >= 1 && !ready) {
+        ready = true;
+        $('#ihn', ov).textContent = quick ? 'Launching…' : 'Press Enter or Space to launch';
+        if (quick) {
+          setTimeout(launch, 250);
+        } else {
+          $('#ien', ov).hidden = false;
+          $('#ien', ov).focus();
+        }
+      }
+    };
+    raf = requestAnimationFrame(loop);
+
+    $('#ien', ov).onclick = launch;
+    $('#iskip', ov).onclick = () => {
+      if (launched) return;
+      launched = true;
+      cancelAnimationFrame(raf);
+      document.removeEventListener('keydown', key);
+      done();
+      ov.classList.add('gone');
+      setTimeout(() => {
+        scene && scene.dispose();
+        ov.remove();
+      }, 700);
+    };
+  }
+
+  addEventListener('offline', () => toast('You are offline. Widgets refresh when you reconnect.'));
+  addEventListener('online', () => {
+    toast('Back online');
+    if ($('#grid')) buildGrid();
+  });
+
+  const IDLE_KEY = 'launchpad.active';
+  const IDLE_MS = 30 * 60 * 1000;
+
+  const getLastActive = () => {
+    try {
+      const v = Number(localStorage.getItem(IDLE_KEY));
+      return Number.isFinite(v) && v > 0 ? v : 0;
+    } catch (e) {
+      return 0;
+    }
+  };
+
+  const setLastActive = (ts = Date.now()) => {
+    try {
+      localStorage.setItem(IDLE_KEY, String(ts));
+    } catch (e) {}
+  };
+
+  let idleTimer = null;
+  let lastTouch = 0;
+  let watcherStarted = false;
+
+  const triggerIdleReload = () => {
+    if ($('#intro')) return;
+    setLastActive(Date.now() - IDLE_MS - 1000);
+    location.reload();
+  };
+
+  const resetIdleTimer = () => {
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(triggerIdleReload, IDLE_MS);
+  };
+
+  const startIdleWatcher = () => {
+    setLastActive();
+    resetIdleTimer();
+    if (watcherStarted) return;
+    watcherStarted = true;
+
+    const onActivity = () => {
+      if ($('#intro')) return;
+      const now = Date.now();
+      if (now - lastTouch > 5000) {
+        lastTouch = now;
+        setLastActive(now);
+      }
+      resetIdleTimer();
+    };
+
+    ['pointermove', 'pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach((ev) => {
+      addEventListener(ev, onActivity, { passive: true, capture: true });
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && !$('#intro')) {
+        const last = getLastActive();
+        if (!last || Date.now() - last >= IDLE_MS) {
+          triggerIdleReload();
+        } else {
+          resetIdleTimer();
+        }
+      }
+    });
+  };
+
+  const boot = () => {
+    S.setup ? renderDash() : renderSetup();
+    startIdleWatcher();
+  };
+
   applyTheme();
-  S.setup ? renderDash() : renderSetup();
+  const lastActive = getLastActive();
+  const isEntryOrIdle = !lastActive || Date.now() - lastActive >= IDLE_MS;
+  const shouldRunIntro = S.intro !== 'off' && (S.intro === 'full' || isEntryOrIdle);
+  if (!shouldRunIntro) {
+    document.getElementById('boot')?.remove();
+    boot();
+  } else {
+    runIntro({ first: !S.setup || S.intro !== 'quick', start: boot });
+  }
 })();
