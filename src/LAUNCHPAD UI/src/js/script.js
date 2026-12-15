@@ -36,6 +36,7 @@
   ];
 
   const THEMES = [
+    ['auto', 'Auto (Device)', 'Light → Glass · Dark → Neon', 'linear-gradient(135deg,#2a45ff,#c6ff3d)', 'linear-gradient(135deg,#e8ebef 50%,#040404 50%)'],
     ['horizon', 'Horizon', 'Follows the sun', '#ffd9a0', 'linear-gradient(160deg,#1d3f78,#e0703c)'],
     ['aurora', 'Aurora', 'Northern green', '#62f0b4', 'linear-gradient(135deg,#07110e,#0b4a36)'],
     ['cyber', 'Cyberpunk', 'Hot pink grid', '#ff3d8b', 'linear-gradient(135deg,#0b0610,#4a1366)'],
@@ -77,14 +78,15 @@
     name: '',
     gh: '',
     lc: '',
-    theme: 'horizon',
-    v: 5,
+    theme: 'auto',
+    v: 6,
     intro: 'auto',
     gs: {},
     gsHide: false,
     wide: {},
     icons: {},
     mute: false,
+    tune: 'chime',
     seeded: false,
     habits: [],
     h24: false,
@@ -144,6 +146,10 @@
     if (S.intro === 'full') S.intro = 'auto';
     if (S.setup) S.gsHide = true;
     S.v = 5;
+  }
+  if ((S.v || 0) < 6) {
+    S.theme = 'auto';
+    S.v = 6;
   }
   WIDGETS.forEach(([id]) => {
     if (!S.widgets.find((w) => w.id === id)) S.widgets.push({ id, on: true });
@@ -293,10 +299,13 @@
       .map((v, i) => Math.round(v + (hx(b)[i] - v) * t).toString(16).padStart(2, '0'))
       .join('');
 
+  const darkMQ = matchMedia('(prefers-color-scheme: dark)');
+  const resolveTheme = (t = S.theme) => (t === 'auto' ? (darkMQ.matches ? 'neon' : 'glass') : t);
+
   function sky() {
     const b = document.body.style;
     const props = ['--skyg', '--bg', '--acc', '--stars'];
-    if (S.theme !== 'horizon') {
+    if (resolveTheme() !== 'horizon') {
       props.forEach((p) => b.removeProperty(p));
       return;
     }
@@ -320,9 +329,12 @@
   setInterval(sky, 60000);
 
   const applyTheme = () => {
-    document.body.dataset.theme = S.theme;
+    document.body.dataset.theme = resolveTheme();
     sky();
   };
+  darkMQ.addEventListener('change', () => {
+    if (S.theme === 'auto') applyTheme();
+  });
 
   let lastPt = { x: innerWidth / 2, y: innerHeight / 2 };
   addEventListener('pointerdown', (e) => {
@@ -1387,22 +1399,100 @@
 
   const pLeft = () => (S.pomo.end ? Math.max(0, Math.round((S.pomo.end - Date.now()) / 1000)) : S.pomo.left);
 
-  const beep = () => {
-    if (S.mute) return;
-    try {
-      const a = new AudioContext();
-      const o = a.createOscillator();
-      const g = a.createGain();
-      o.connect(g);
-      g.connect(a.destination);
-      o.frequency.value = 660;
-      g.gain.setValueAtTime(0.15, a.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + 1);
-      o.start();
-      o.stop(a.currentTime + 1);
-      setTimeout(() => a.close().catch(() => {}), 1100);
-    } catch (e) {}
+  /* ---------------- Audio Engine (Unlocked on First Gesture) ---------------- */
+  let AC = null;
+  const actx = () => {
+    if (!AC) {
+      try {
+        AC = new (window.AudioContext || window.webkitAudioContext)();
+      } catch (e) {
+        return null;
+      }
+    }
+    if (AC.state === 'suspended') AC.resume().catch(() => {});
+    return AC;
   };
+  ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => {
+    addEventListener(
+      ev,
+      () => {
+        const c = actx();
+        if (c && c.state === 'suspended') c.resume().catch(() => {});
+      },
+      { passive: true }
+    );
+  });
+
+  const TUNES = {
+    chime: 'Chime',
+    bell: 'Bell',
+    marimba: 'Marimba',
+    digital: 'Digital',
+    drop: 'Water drop',
+    soft: 'Soft pad',
+  };
+
+  function note(c, t, f, d, type = 'sine', v = 0.2, at = 0.01) {
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = type;
+    o.frequency.value = f;
+    o.connect(g);
+    g.connect(c.destination);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(v, t + at);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.start(t);
+    o.stop(t + d + 0.05);
+  }
+
+  function playTune(k, force) {
+    if (S.mute && !force) return 0;
+    const c = actx();
+    if (!c) return 0;
+    const t = c.currentTime + 0.03;
+    if (k === 'bell') {
+      [1, 2.4, 3.9, 5.4].forEach((m, i) => note(c, t, 523 * m, 2.2 / (i + 1), 'sine', 0.16 / (i + 1)));
+      [0, 0.9].forEach((d) => note(c, t + d, 523, 1.6, 'sine', 0.12));
+      return 2.4;
+    }
+    if (k === 'marimba') {
+      [523, 659, 784, 1047].forEach((f, i) => {
+        note(c, t + i * 0.13, f, 0.5, 'triangle', 0.22, 0.004);
+        note(c, t + i * 0.13, f * 4, 0.12, 'sine', 0.05, 0.002);
+      });
+      return 1;
+    }
+    if (k === 'digital') {
+      for (let i = 0; i < 4; i++) note(c, t + i * 0.18, i % 2 ? 1320 : 990, 0.12, 'square', 0.07, 0.005);
+      return 0.9;
+    }
+    if (k === 'drop') {
+      const o = c.createOscillator();
+      const g = c.createGain();
+      o.connect(g);
+      g.connect(c.destination);
+      o.frequency.setValueAtTime(900, t);
+      o.frequency.exponentialRampToValueAtTime(260, t + 0.25);
+      g.gain.setValueAtTime(0.3, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.4);
+      o.start(t);
+      o.stop(t + 0.45);
+      note(c, t + 0.32, 1200, 0.25, 'sine', 0.06);
+      return 0.8;
+    }
+    if (k === 'soft') {
+      [392, 494, 587].forEach((f, i) => note(c, t + i * 0.05, f, 2, 'sine', 0.12, 0.35));
+      return 2.2;
+    }
+    [659, 784, 988].forEach((f, i) => {
+      note(c, t + i * 0.16, f, 0.9, 'sine', 0.22);
+      note(c, t + i * 0.16, f * 2, 0.5, 'sine', 0.05);
+    });
+    return 1.2;
+  }
+
+  const beep = () => playTune(S.tune || 'chime');
 
   function pomoCheck() {
     if (S.pomo.d !== today()) {
@@ -1419,7 +1509,7 @@
         S.hist = S.hist || {};
         S.hist[today()] = (S.hist[today()] || 0) + 1;
       }
-      beep();
+      playTune(S.tune || 'chime');
       burst(innerWidth / 2, innerHeight / 2, 60);
       toast(
         S.pomo.mode === 'focus'
@@ -1440,7 +1530,7 @@
     if (snd) {
       try {
         snd.src.stop();
-        snd.ctx.close();
+        snd.g.disconnect();
       } catch (e) {}
       snd = null;
     }
@@ -1451,7 +1541,8 @@
     stopSound();
     if (k === 'off') return;
     try {
-      const ctx = new AudioContext();
+      const ctx = actx();
+      if (!ctx) throw new Error('no audio');
       const len = ctx.sampleRate * 3;
       const buf = ctx.createBuffer(1, len, ctx.sampleRate);
       const d = buf.getChannelData(0);
@@ -1485,7 +1576,7 @@
       }
       g.connect(ctx.destination);
       src.start();
-      snd = { ctx, src };
+      snd = { ctx, src, g };
       sndKind = k;
     } catch (e) {
       toast('Audio is not available here');
@@ -2045,7 +2136,7 @@
     },
   };
 
-  /* ---------------- Habits ---------------- */
+  /* ---------------- Habits + Reminders ---------------- */
   const streak = (h) => {
     let n = 0;
     let o = h.days[dkey(0)] ? 0 : 1;
@@ -2056,27 +2147,237 @@
     return n;
   };
 
+  const REM_PRESETS = [
+    ['Morning', '08:00'],
+    ['Mid-morning', '10:30'],
+    ['Noon', '12:00'],
+    ['Afternoon', '15:00'],
+    ['Evening', '18:00'],
+    ['Night', '21:00'],
+  ];
+
+  const t12 = (t) => {
+    const [h, m] = t.split(':').map(Number);
+    return (h % 12 || 12) + ':' + String(m).padStart(2, '0') + ' ' + (h >= 12 ? 'PM' : 'AM');
+  };
+
+  const remTimes = (h) => (h.rem && h.rem.on ? h.rem.times.slice().sort() : []);
+
+  function remindModal(h, done) {
+    const R0 = h.rem || { on: true, times: [], tune: S.tune || 'chime' };
+    let times = [...R0.times];
+    let tune = R0.tune || 'chime';
+
+    const html = () =>
+      `<h2>Remind me</h2><p class="mute" style="margin:6px 0 16px;font-size:14px">${esc(h.n)}</p>
+      <div class="eyebrow" style="margin-bottom:8px">Quick times</div>
+      <div class="row" style="flex-wrap:wrap;gap:6px">${REM_PRESETS.map(
+        (p) => `<button class="chip ${times.includes(p[1]) ? 'on' : ''}" data-pt="${p[1]}">${p[0]} · ${t12(p[1])}</button>`
+      ).join('')}</div>
+      <div class="row" style="margin:8px 0 0;flex-wrap:wrap;gap:6px"><span class="mute" style="font-size:13px">Repeat</span>${[1, 2, 3]
+        .map((n) => `<button class="chip" data-ev="${n}">every ${n === 1 ? 'hour' : n + ' hours'}</button>`)
+        .join('')}<button class="chip" data-clr>Clear</button></div>
+      <div class="eyebrow" style="margin:18px 0 8px">Custom time</div>
+      <div class="row"><input type="time" id="ct" value="09:00" style="flex:1"><button class="btn sm" id="cadd">Add</button></div>
+      <div class="row" id="chosen" style="flex-wrap:wrap;gap:6px;margin-top:12px;min-height:30px">${
+        times.length
+          ? times
+              .sort()
+              .map(
+                (t) =>
+                  `<span class="chip on" style="display:inline-flex;gap:6px;align-items:center">${t12(t)}<button data-rm="${t}" aria-label="Remove ${t}" style="color:inherit;font-size:14px;line-height:1">✕</button></span>`
+              )
+              .join('')
+          : '<span class="mute" style="font-size:13px">No times yet. Pick one above.</span>'
+      }</div>
+      <div class="eyebrow" style="margin:18px 0 8px">Tune</div>
+      <div class="row" style="flex-wrap:wrap;gap:6px">${Object.entries(TUNES)
+        .map(([k, v]) => `<button class="chip ${tune === k ? 'on' : ''}" data-tn="${k}">${tune === k ? '♪ ' : ''}${v}</button>`)
+        .join('')}</div>
+      <div class="mute" style="font-size:12px;margin-top:12px;line-height:1.5">Reminders ring while LaunchPad is open in a tab. Allow notifications to get a pop-up too.</div>
+      <div class="row" style="justify-content:space-between;margin-top:20px"><button class="btn" id="roff">${
+        h.rem ? 'Remove reminder' : 'Cancel'
+      }</button><button class="btn pri" id="rsave">Save reminder</button></div>`;
+
+    modal(html(), (box) => {
+      const add = (t) => {
+        if (t && !times.includes(t)) times.push(t);
+      };
+      const redraw = () => {
+        box.innerHTML = html();
+        wire();
+      };
+      function wire() {
+        $$('[data-pt]', box).forEach((b) => {
+          b.onclick = () => {
+            const t = b.dataset.pt;
+            times = times.includes(t) ? times.filter((x) => x !== t) : [...times, t];
+            redraw();
+          };
+        });
+        $$('[data-ev]', box).forEach((b) => {
+          b.onclick = () => {
+            const n = +b.dataset.ev;
+            times = [];
+            for (let h2 = 8; h2 <= 21; h2 += n) times.push(String(h2).padStart(2, '0') + ':00');
+            redraw();
+          };
+        });
+        $('[data-clr]', box).onclick = () => {
+          times = [];
+          redraw();
+        };
+        $('#cadd', box).onclick = () => {
+          const v = $('#ct', box).value;
+          if (!v) return toast('Pick a time first');
+          add(v);
+          redraw();
+        };
+        $$('[data-rm]', box).forEach((b) => {
+          b.onclick = () => {
+            times = times.filter((x) => x !== b.dataset.rm);
+            redraw();
+          };
+        });
+        $$('[data-tn]', box).forEach((b) => {
+          b.onclick = () => {
+            tune = b.dataset.tn;
+            playTune(tune, true);
+            redraw();
+          };
+        });
+        $('#rsave', box).onclick = () => {
+          if (!times.length) return toast('Add at least one time');
+          h.rem = { on: true, times: [...times].sort(), tune, fired: {} };
+          save();
+          if ('Notification' in window && Notification.permission === 'default') {
+            Notification.requestPermission().catch(() => {});
+          }
+          closeModal();
+          toast('Reminder set · ' + times.length + (times.length === 1 ? ' time' : ' times'));
+          done();
+        };
+        $('#roff', box).onclick = () => {
+          if (h.rem) {
+            delete h.rem;
+            save();
+            toast('Reminder removed');
+            done();
+          }
+          closeModal();
+        };
+      }
+      wire();
+    });
+  }
+
+  let alarmLoop = null;
+  function ring(h, t) {
+    const el = document.createElement('div');
+    el.className = 'alarm';
+    el.setAttribute('role', 'alertdialog');
+    el.innerHTML = `<div class="al-ic"><svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4"/></svg></div><div class="al-t"><b>${esc(
+      h.n
+    )}</b><span class="mono mute">${t12(
+      t
+    )} · reminder</span></div><div class="al-a"><button class="btn pri sm" data-d>Done</button><button class="btn sm" data-s>Snooze 10m</button><button class="ibtn" data-x aria-label="Dismiss">${I.x}</button></div>`;
+    document.body.appendChild(el);
+    let n = 0;
+    const dur = playTune(h.rem.tune || S.tune || 'chime');
+    clearInterval(alarmLoop);
+    alarmLoop = setInterval(() => {
+      if (++n > 3) {
+        clearInterval(alarmLoop);
+        return;
+      }
+      playTune(h.rem.tune || S.tune || 'chime');
+    }, Math.max(4000, (dur || 1) * 1000 + 2500));
+
+    const close = () => {
+      clearInterval(alarmLoop);
+      el.classList.add('out');
+      setTimeout(() => el.remove(), 300);
+    };
+    el.onclick = (e) => {
+      if (e.target.closest('[data-d]')) {
+        h.days[dkey(0)] = 1;
+        save();
+        burstEl(el, 24);
+        close();
+        if ($('#grid')) buildGrid();
+      } else if (e.target.closest('[data-s]')) {
+        h.rem.snooze = Date.now() + 600000;
+        save();
+        close();
+        toast('Snoozed for 10 minutes');
+      } else if (e.target.closest('[data-x]')) {
+        close();
+      }
+    };
+    try {
+      if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
+        new Notification('LaunchPad · ' + h.n, { body: 'Time for your habit · ' + t12(t) });
+      }
+    } catch (e) {}
+  }
+
+  function checkReminders() {
+    const now = new Date();
+    const hm = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+    const d = today();
+    (S.habits || []).forEach((h) => {
+      if (!h.rem || !h.rem.on) return;
+      h.rem.fired = h.rem.fired || {};
+      if (h.rem.snooze && Date.now() >= h.rem.snooze) {
+        delete h.rem.snooze;
+        save();
+        if (!h.days[dkey(0)]) ring(h, hm);
+        return;
+      }
+      if (h.rem.times.includes(hm) && h.rem.fired[hm] !== d) {
+        h.rem.fired[hm] = d;
+        save();
+        if (!h.days[dkey(0)]) ring(h, hm);
+      }
+    });
+  }
+  setInterval(checkReminders, 10000);
+
+  const bellSvg = '<svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4"/></svg>';
+
   W.habits = {
     html: () =>
       cardShell(
         'habits',
         'Habits',
         `<span class="chip">last 7 days</span>`,
-        `<form class="add" id="hf"><input type="text" placeholder="New habit, e.g. Read 20 pages" aria-label="New habit"><button class="btn pri" aria-label="Add">${I.plus}</button></form><div id="hl"></div>`
+        `<form class="add" id="hf"><input type="text" placeholder="New habit, e.g. Drink water" aria-label="New habit"><button class="btn pri" aria-label="Add">${I.plus}</button></form><div id="hl"></div>`
       ),
     mount(c) {
       const draw = () => {
         $('#hl', c).innerHTML = S.habits.length
           ? S.habits
-              .map(
-                (h) =>
-                  `<div class="hab" data-h="${h.id}"><span class="hn">${esc(h.n)}</span><div class="dots">${[6, 5, 4, 3, 2, 1, 0]
-                    .map(
-                      (o) =>
-                        `<button class="${h.days[dkey(o)] ? 'on' : ''} ${o === 0 ? 'td' : ''}" data-o="${o}" aria-label="${dkey(o)}" aria-pressed="${!!h.days[dkey(o)]}"></button>`
-                    )
-                    .join('')}</div><span class="st2">${streak(h)}d</span><button class="ibtn x" data-del aria-label="Delete habit" style="width:28px;height:28px">${I.x}</button></div>`
-              )
+              .map((h) => {
+                const rt = remTimes(h);
+                return `<div class="hab" data-h="${h.id}"><div class="hab-top"><span class="hn">${esc(
+                  h.n
+                )}</span><button class="ibtn bell ${rt.length ? 'on' : ''}" data-rem aria-label="${
+                  rt.length ? 'Edit reminder' : 'Set reminder'
+                }" title="${
+                  rt.length ? 'Reminders: ' + rt.map(t12).join(', ') : 'Set a reminder'
+                }">${bellSvg}</button><button class="ibtn x" data-del aria-label="Delete habit">${I.x}</button></div><div class="hab-bot"><div class="dots">${[6, 5, 4, 3, 2, 1, 0]
+                  .map(
+                    (o) =>
+                      `<button class="${h.days[dkey(o)] ? 'on' : ''} ${o === 0 ? 'td' : ''}" data-o="${o}" aria-label="${dkey(o)}" aria-pressed="${!!h.days[dkey(o)]}"></button>`
+                  )
+                  .join('')}</div>${
+                  rt.length
+                    ? `<span class="rtag" data-rem title="Edit reminder">${bellSvg}${
+                        rt.length > 2 ? rt.length + ' times' : rt.map(t12).join(' · ')
+                      }</span>`
+                    : ''
+                }<span class="st2">${streak(h)}d streak</span></div></div>`;
+              })
               .join('')
           : '<div class="empty">Tiny daily habits compound. Add your first.</div>';
       };
@@ -2085,16 +2386,25 @@
         e.preventDefault();
         const i = $('input', c);
         if (!i.value.trim()) return;
-        S.habits.push({ id: Date.now(), n: i.value.trim(), days: {} });
+        const h = { id: Date.now(), n: i.value.trim(), days: {} };
+        S.habits.push(h);
         i.value = '';
         save();
         draw();
+        if (/water|drink|hydrat|medic|pill|vitamin|stretch|walk/i.test(h.n)) {
+          toast('Tip: tap the bell to set a reminder');
+        }
       };
       $('#hl', c).onclick = (e) => {
         const r = e.target.closest('[data-h]');
         if (!r) return;
         const h = S.habits.find((x) => x.id == r.dataset.h);
         if (!h) return;
+        if (e.target.closest('[data-rem]')) {
+          actx();
+          remindModal(h, draw);
+          return;
+        }
         if (e.target.closest('[data-del]')) {
           S.habits = S.habits.filter((x) => x !== h);
         } else if (e.target.dataset.o !== undefined) {
@@ -2313,7 +2623,14 @@
           .map((x) => `<button class="chip ${(S.intro || 'auto') === x[0] ? 'on' : ''}" data-intro="${x[0]}">${x[1]}</button>`)
           .join('')}</div>
         <div class="sec eyebrow">Sounds</div>
-        <div class="row"><button class="chip ${S.mute ? '' : 'on'}" id="snd">${S.mute ? 'Muted' : 'On'}</button><span class="mute" style="font-size:13px">Timer chime and launch whoosh</span></div>
+        <div class="row" style="margin-bottom:10px"><button class="chip ${S.mute ? '' : 'on'}" id="snd">${S.mute ? 'Muted' : 'On'}</button><span class="mute" style="font-size:13px">Timer, reminders and launch</span></div>
+        <div class="row" style="flex-wrap:wrap;gap:6px">${Object.entries(TUNES)
+          .map(
+            ([k, v]) =>
+              `<button class="chip ${(S.tune || 'chime') === k ? 'on' : ''}" data-tune="${k}">${(S.tune || 'chime') === k ? '♪ ' : ''}${v}</button>`
+          )
+          .join('')}</div>
+        <div class="mute" style="font-size:12px;margin-top:6px">Tap a tune to hear it and use it for the focus timer.</div>
         <div class="sec eyebrow">Your data</div><div class="row" style="flex-wrap:wrap"><button class="btn sm" id="ri">Replay intro</button><button class="btn sm" id="ex">Export backup</button><button class="btn sm" id="im">Import backup</button><button class="btn sm" id="rs" style="color:#ff6b6b">Reset everything</button></div>
         <div class="row" style="justify-content:flex-end;margin-top:28px"><button class="btn pri" data-close>Done</button></div></aside>`;
 
@@ -2343,6 +2660,16 @@
         b.onclick = () => {
           sv();
           applyPreset(b.dataset.preset);
+          draw();
+        };
+      });
+
+      $$('[data-tune]', s).forEach((b) => {
+        b.onclick = () => {
+          S.tune = b.dataset.tune;
+          save();
+          sv();
+          playTune(S.tune, true);
           draw();
         };
       });
@@ -3024,7 +3351,8 @@
   function whoosh() {
     if (S.mute) return;
     try {
-      const ctx = new AudioContext();
+      const ctx = actx();
+      if (!ctx) return;
       const len = ctx.sampleRate * 1.2;
       const b = ctx.createBuffer(1, len, ctx.sampleRate);
       const d = b.getChannelData(0);
@@ -3044,7 +3372,6 @@
       f.connect(g);
       g.connect(ctx.destination);
       src.start();
-      setTimeout(() => ctx.close().catch(() => {}), 1500);
     } catch (e) {}
   }
 
